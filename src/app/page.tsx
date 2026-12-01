@@ -327,7 +327,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="pt-3 border-t border-emerald-200 flex items-center justify-between text-xs font-black text-emerald-800">
-                <span>3 misiones · 9 estrellas max</span>
+                <span>3 misiones · 9 estrellas</span>
                 <span className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white group-hover:translate-x-0.5 transition-transform">
                   Entrar →
                 </span>
@@ -355,7 +355,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="pt-3 border-t border-blue-200 flex items-center justify-between text-xs font-black text-blue-800">
-                <span>3 misiones · 9 estrellas max</span>
+                <span>3 misiones · 9 estrellas</span>
                 <span className="px-3 py-1.5 rounded-xl bg-blue-600 text-white group-hover:translate-x-0.5 transition-transform">
                   Entrar →
                 </span>
@@ -383,7 +383,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="pt-3 border-t border-violet-200 flex items-center justify-between text-xs font-black text-violet-800">
-                <span>2 misiones · 6 estrellas max</span>
+                <span>2 misiones · 6 estrellas</span>
                 <span className="px-3 py-1.5 rounded-xl bg-violet-600 text-white group-hover:translate-x-0.5 transition-transform">
                   Entrar →
                 </span>
