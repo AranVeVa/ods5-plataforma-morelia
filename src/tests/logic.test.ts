@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { TASKS_HIJOS, TASKS_PADRES, evaluateBalance } from "@/content/game2-balanza";
+import {
+  TASKS_HIJOS,
+  TASKS_PADRES,
+  evaluateBalance,
+  filterTasksByDifficulty,
+} from "@/content/game2-balanza";
 import {
   DEFAULT_CARE_FAMILY,
   calculateCareEconomy,
@@ -55,6 +60,47 @@ describe("Lógica Juego 2 — La Balanza del Tiempo", () => {
     expect(res.isChoreBalanced).toBe(true);
     expect(res.isRestBalanced).toBe(true);
     expect(res.isBalanced).toBe(true);
+  });
+
+  it("oculta actividades de estudio/trabajo en nivel fácil y las incluye en niveles avanzados", () => {
+    const easyHijos = filterTasksByDifficulty(TASKS_HIJOS, "facil");
+    const normalHijos = filterTasksByDifficulty(TASKS_HIJOS, "normal");
+    const easyPadres = filterTasksByDifficulty(TASKS_PADRES, "facil");
+    const retoPadres = filterTasksByDifficulty(TASKS_PADRES, "reto");
+
+    expect(easyHijos.some((t) => t.category === "estudio" || t.category === "trabajo")).toBe(false);
+    expect(normalHijos.some((t) => t.category === "estudio")).toBe(true);
+    expect(easyPadres.some((t) => t.category === "trabajo")).toBe(false);
+    expect(retoPadres.some((t) => t.category === "trabajo")).toBe(true);
+  });
+
+  it("exige equilibrar estudio/empleo y carga total en dificultades avanzadas", () => {
+    const initialAdv = evaluateBalance(TASKS_HIJOS, { includeResponsibilities: true });
+    expect(initialAdv.isResponsibilityBalanced).toBe(false);
+    expect(initialAdv.isBalanced).toBe(false);
+
+    const unbalancedWork = [
+      { id: "c1", name: "Cocina", category: "hogar" as const, hours: 2, effortWeight: 2, assignedTo: "left" as const, icon: "🍲", description: "" },
+      { id: "c2", name: "Aseo", category: "hogar" as const, hours: 2, effortWeight: 2, assignedTo: "right" as const, icon: "🧹", description: "" },
+      { id: "w1", name: "Empleo A", category: "trabajo" as const, hours: 4, effortWeight: 2, assignedTo: "left" as const, icon: "💼", description: "" },
+      { id: "w2", name: "Empleo B", category: "trabajo" as const, hours: 4, effortWeight: 2, assignedTo: "left" as const, icon: "💼", description: "" },
+      { id: "r1", name: "Descanso A", category: "descanso" as const, hours: 3, effortWeight: 0, assignedTo: "left" as const, icon: "☕", description: "" },
+      { id: "r2", name: "Descanso B", category: "descanso" as const, hours: 3, effortWeight: 0, assignedTo: "right" as const, icon: "☕", description: "" },
+    ];
+    const workSkewed = evaluateBalance(unbalancedWork, { includeResponsibilities: true });
+    expect(workSkewed.isChoreBalanced).toBe(true);
+    expect(workSkewed.isRestBalanced).toBe(true);
+    expect(workSkewed.isResponsibilityBalanced).toBe(false);
+    expect(workSkewed.isTotalLoadBalanced).toBe(false);
+    expect(workSkewed.isBalanced).toBe(false);
+
+    const balancedAll = unbalancedWork.map((t) =>
+      t.id === "w2" ? { ...t, assignedTo: "right" as const } : t
+    );
+    const fullEquilibrium = evaluateBalance(balancedAll, { includeResponsibilities: true });
+    expect(fullEquilibrium.isResponsibilityBalanced).toBe(true);
+    expect(fullEquilibrium.isTotalLoadBalanced).toBe(true);
+    expect(fullEquilibrium.isBalanced).toBe(true);
   });
 });
 

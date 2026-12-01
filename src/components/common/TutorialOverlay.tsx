@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useEffect, ReactNode, useCallback } from "react";
-import { ArrowLeft, ArrowRight, Play, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play, X } from "lucide-react";
 import Button3D from "./Button3D";
 import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface TutorialStep {
   emoji: string;
@@ -30,7 +31,7 @@ const ACCENT_CLASSES: Record<
 
 /**
  * TutorialOverlay — Tutorial guiado sin temporizadores estresantes (WCAG 2.1 SC 2.2.1),
- * con navegación manual cómoda y narración en voz alta para niñas y niños.
+ * con navegación manual cómoda y narración automática integrada para niñas y niños.
  */
 export default function TutorialOverlay({
   steps,
@@ -39,43 +40,28 @@ export default function TutorialOverlay({
   gameTitle,
 }: TutorialOverlayProps) {
   const [currentStep, setCurrentStep] = useState(0);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const { voiceNarration, narrate, stopNarration } = useAccessibility();
 
   const styles = ACCENT_CLASSES[accentColor] ?? ACCENT_CLASSES.indigo;
 
-  const stopSpeech = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignorar si no está disponible
-      }
-    }
-    setIsSpeaking(false);
-  }, []);
-
-  useEffect(() => {
-    return () => stopSpeech();
-  }, [stopSpeech]);
-
   const handleDone = useCallback(() => {
-    stopSpeech();
+    stopNarration();
     onComplete();
-  }, [stopSpeech, onComplete]);
+  }, [stopNarration, onComplete]);
 
   const handleNext = useCallback(() => {
-    stopSpeech();
+    stopNarration();
     if (currentStep < steps.length - 1) {
       setCurrentStep((s) => s + 1);
     } else {
       handleDone();
     }
-  }, [currentStep, steps.length, stopSpeech, handleDone]);
+  }, [currentStep, steps.length, stopNarration, handleDone]);
 
   const handlePrev = useCallback(() => {
-    stopSpeech();
+    stopNarration();
     setCurrentStep((s) => Math.max(0, s - 1));
-  }, [stopSpeech]);
+  }, [stopNarration]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -90,24 +76,14 @@ export default function TutorialOverlay({
 
   const step = steps[currentStep] ?? steps[0];
 
-  const handleToggleSpeak = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window) || !step) return;
-    if (isSpeaking) {
-      stopSpeech();
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(`${step.title}. ${step.description}`);
-      utterance.lang = "es-MX";
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      setIsSpeaking(false);
-    }
-  };
+  useEffect(() => {
+    if (!voiceNarration || !step) return;
+    const prefix = gameTitle ? `${gameTitle}. ` : "";
+    narrate(
+      `${prefix}Tutorial, paso ${currentStep + 1} de ${steps.length}. ${step.title}. ${step.description}. Controles de teclado: presiona Flecha derecha para avanzar, Flecha izquierda para regresar, Tab para elegir botón, Enter para activar o Escape para ir directo al juego.`,
+      true
+    );
+  }, [voiceNarration, currentStep, steps.length, step, gameTitle, narrate]);
 
   return (
     <div
@@ -160,21 +136,6 @@ export default function TutorialOverlay({
           </div>
           <h3 className="text-lg sm:text-xl font-black text-slate-900">{step?.title}</h3>
           <p className="text-sm text-slate-700 leading-relaxed font-medium">{step?.description}</p>
-
-          <div className="pt-1 flex justify-center">
-            <button
-              type="button"
-              onClick={handleToggleSpeak}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black border inline-flex items-center gap-1.5 transition-colors ${
-                isSpeaking
-                  ? "bg-indigo-600 text-white border-indigo-700"
-                  : "bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200"
-              }`}
-            >
-              {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              <span>{isSpeaking ? "Detener voz" : "Escuchar paso"}</span>
-            </button>
-          </div>
         </div>
 
         <div className="p-4 pt-2 flex flex-wrap sm:flex-nowrap gap-2 border-t border-slate-100 bg-slate-50/70">

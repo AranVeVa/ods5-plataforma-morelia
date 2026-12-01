@@ -12,13 +12,12 @@ import {
   Play,
   ShieldCheck,
   Sparkles,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import Button3D from "./Button3D";
 import Mascot, { MascotExpression } from "./Mascot";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface IntroPresentationProps {
   onComplete: () => void;
@@ -126,7 +125,7 @@ const SLIDES: SlideConfig[] = [
       },
       {
         title: "2. Toca y juega",
-        detail: "Botones grandes, opciones por teclado y botón Escuchar en actividades clave.",
+        detail: "Botones grandes, atajos de teclado y Narración por voz desde Accesibilidad.",
         icon: <span className="text-base font-black text-blue-800">2</span>,
         cardClass: "bg-white border-blue-300",
       },
@@ -142,8 +141,8 @@ const SLIDES: SlideConfig[] = [
 
 export default function IntroPresentation({ onComplete }: IntroPresentationProps) {
   const [step, setStep] = useState(0);
-  const [isSpeaking, setIsSpeaking] = useState(false);
   const { playClick, playCelebration } = useSound();
+  const { voiceNarration, narrate, stopNarration } = useAccessibility();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const didMountRef = useRef(false);
 
@@ -158,42 +157,27 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
     return () => window.clearTimeout(timer);
   }, [step]);
 
-  const stopSpeech = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignorar si speechSynthesis no está disponible
-      }
-    }
-    setIsSpeaking(false);
-  }, []);
-
-  useEffect(() => {
-    return () => stopSpeech();
-  }, [stopSpeech]);
-
   const handleFinish = useCallback(() => {
-    stopSpeech();
+    stopNarration();
     playCelebration();
     onComplete();
-  }, [stopSpeech, playCelebration, onComplete]);
+  }, [stopNarration, playCelebration, onComplete]);
 
   const handlePrev = useCallback(() => {
-    stopSpeech();
+    stopNarration();
     playClick();
     setStep((s) => Math.max(0, s - 1));
-  }, [stopSpeech, playClick]);
+  }, [stopNarration, playClick]);
 
   const handleNext = useCallback(() => {
-    stopSpeech();
+    stopNarration();
     if (step < SLIDES.length - 1) {
       playClick();
       setStep((s) => s + 1);
     } else {
       handleFinish();
     }
-  }, [step, stopSpeech, playClick, handleFinish]);
+  }, [step, stopNarration, playClick, handleFinish]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -207,25 +191,17 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
 
   const slide = SLIDES[step] ?? SLIDES[0];
 
-  const handleToggleSpeak = () => {
-    playClick();
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (isSpeaking) {
-      stopSpeech();
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(slide.speechText);
-      utterance.lang = "es-MX";
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      setIsSpeaking(false);
-    }
-  };
+  useEffect(() => {
+    if (!voiceNarration || !slide) return;
+    const actionHint =
+      step === SLIDES.length - 1
+        ? "Presiona Flecha derecha o Enter en Empezar a jugar para continuar, Flecha izquierda para regresar, o Escape para omitir."
+        : "Usa Flecha derecha o Tab y Enter para avanzar al siguiente paso, Flecha izquierda para regresar, o Escape para saltar la presentación.";
+    narrate(
+      `Presentación inicial, diapositiva ${step + 1} de ${SLIDES.length}. ${slide.title}. ${slide.speechText} ${actionHint}`,
+      true
+    );
+  }, [voiceNarration, step, slide, narrate]);
 
   return (
     <section
@@ -242,20 +218,6 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleToggleSpeak}
-              className={`min-h-[44px] px-3 py-2 rounded-2xl text-xs font-black border inline-flex items-center gap-1.5 transition-colors ${
-                isSpeaking
-                  ? "bg-indigo-600 text-white border-indigo-700"
-                  : "bg-white hover:bg-indigo-50 text-indigo-900 border-indigo-200"
-              }`}
-              aria-label={isSpeaking ? "Detener narración" : "Escuchar presentación en voz alta"}
-            >
-              {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              <span>{isSpeaking ? "Detener" : "Escuchar"}</span>
-            </button>
-
             <button
               type="button"
               onClick={handleFinish}
@@ -324,7 +286,7 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
                 aria-selected={idx === step}
                 aria-label={`Ir al paso ${idx + 1} de ${SLIDES.length}`}
                 onClick={() => {
-                  stopSpeech();
+                  stopNarration();
                   playClick();
                   setStep(idx);
                 }}

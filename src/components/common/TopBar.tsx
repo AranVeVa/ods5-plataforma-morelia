@@ -47,9 +47,11 @@ export default function TopBar({
     largeText,
     highContrast,
     reducedMotion,
+    voiceNarration,
     toggleLargeText,
     toggleHighContrast,
     toggleReducedMotion,
+    toggleVoiceNarration,
   } = useAccessibility();
 
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -252,7 +254,7 @@ export default function TopBar({
                 aria-expanded={isA11yOpen}
                 aria-haspopup="true"
                 className={`min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
-                  largeText || highContrast || reducedMotion
+                  largeText || highContrast || reducedMotion || voiceNarration
                     ? "bg-indigo-600 text-white border-indigo-700"
                     : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
                 }`}
@@ -272,6 +274,27 @@ export default function TopBar({
                   <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 px-1">
                     Accesibilidad WCAG 2.1
                   </p>
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={voiceNarration}
+                    aria-label="Narración por voz: lee pantallas, opciones, respuestas y controles de teclado"
+                    onClick={() => {
+                      playClick();
+                      toggleVoiceNarration();
+                    }}
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between border transition-colors ${
+                      voiceNarration
+                        ? "bg-indigo-600 border-indigo-700 text-white"
+                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4" /> Narración por voz
+                    </span>
+                    <span>{voiceNarration ? "ON" : "OFF"}</span>
+                  </button>
+
                   <button
                     type="button"
                     role="menuitemcheckbox"

@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Play, RotateCcw, Volume2, VolumeX, ShieldAlert } from "lucide-react";
 import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface PauseModalProps {
   isOpen: boolean;
@@ -19,7 +20,16 @@ export default function PauseModal({
   onOpenHelp,
 }: PauseModalProps) {
   const { isMuted, toggleMute, playClick } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
   const dialogRef = useAccessibleDialog(isOpen, onResume);
+
+  useEffect(() => {
+    if (!isOpen || !voiceNarration) return;
+    narrate(
+      "Juego en pausa. Opciones disponibles: Continuar partida, Reiniciar actividad, silenciar o activar efectos de sonido, y abrir Necesito ayuda. Usa Tab y Enter para elegir o Escape para regresar al juego.",
+      true
+    );
+  }, [isOpen, voiceNarration, narrate]);
 
   if (!isOpen) return null;
 

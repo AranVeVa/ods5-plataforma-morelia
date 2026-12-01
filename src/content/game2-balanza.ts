@@ -74,9 +74,11 @@ export const TASKS_HIJOS: BalanceTask[] = [
   { id: "h7", name: "Regar las plantas y flores", category: "hogar", hours: 0.5, effortWeight: 1, assignedTo: "right", icon: "🌱", description: "Cuidado ambiental." },
   { id: "h8", name: "Ayudar a poner la mesa", category: "hogar", hours: 0.5, effortWeight: 1, assignedTo: "right", icon: "🥣", description: "Colaboración antes de comer." },
 
-  // Estudio
+  // Estudio (inicialmente recargado en Sofía para repartir proyectos escolares en niveles avanzados)
   { id: "h9", name: "Hacer tarea de matemáticas", category: "estudio", hours: 1.5, effortWeight: 2, assignedTo: "left", icon: "📐", description: "Compromiso académico." },
   { id: "h10", name: "Estudiar para examen de ciencias", category: "estudio", hours: 1.5, effortWeight: 2, assignedTo: "right", icon: "📚", description: "Tiempo de estudio." },
+  { id: "h15", name: "Proyecto de lectura en equipo", category: "estudio", hours: 1.5, effortWeight: 2, assignedTo: "left", icon: "📝", description: "Investigación y lectura escolar." },
+  { id: "h16", name: "Ordenar mochila y materiales escolares", category: "estudio", hours: 1.5, effortWeight: 1, assignedTo: "left", icon: "🎒", description: "Preparación de útiles escolares." },
 
   // Descanso y Juego (¡Inicialmente desequilibrado para que el niño lo nivele!)
   { id: "h11", name: "Tarde de descanso y siesta", category: "descanso", hours: 1.5, effortWeight: 0, assignedTo: "left", icon: "🛋️", description: "Descanso reparador." },
@@ -140,20 +142,54 @@ export interface BalanceEvaluation {
   rightStudyHours: number;
   leftWorkHours: number;
   rightWorkHours: number;
+  leftResponsibilityHours: number;
+  rightResponsibilityHours: number;
+  leftTotalLoadHours: number;
+  rightTotalLoadHours: number;
   choreDiff: number;
   restDiff: number;
+  responsibilityDiff: number;
+  totalLoadDiff: number;
   isChoreBalanced: boolean;
   isRestBalanced: boolean;
+  isResponsibilityBalanced: boolean;
+  isTotalLoadBalanced: boolean;
   isBalanced: boolean;
   rotationDeg: number;
   feedbackMessage: string;
 }
 
+export interface EvaluateBalanceOptions {
+  /** En dificultades avanzadas, estudio y empleo tambien influyen en la carga total y el equilibrio */
+  includeResponsibilities?: boolean;
+}
+
+/**
+ * Filtra las tareas visibles segun dificultad:
+ * En nivel facil omite estudio/trabajo para evitar actividades que no influyen en la balanza basica.
+ */
+export function filterTasksByDifficulty(
+  tasks: BalanceTask[],
+  difficulty: "facil" | "normal" | "reto"
+): BalanceTask[] {
+  if (difficulty === "facil") {
+    return tasks
+      .filter((t) => t.category !== "estudio" && t.category !== "trabajo")
+      .map((t) => ({ ...t }));
+  }
+  return tasks.map((t) => ({ ...t }));
+}
+
 /**
  * Función pura evaluadora del equilibrio de la balanza.
- * Exige que TANTO el trabajo del hogar COMO el descanso y juego estén nivelados.
+ * Exige que TANTO el trabajo del hogar COMO el descanso y juego estén nivelados,
+ * y en dificultades avanzadas incluye estudio/empleo y carga total combinada.
  */
-export function evaluateBalance(tasks: BalanceTask[]): BalanceEvaluation {
+export function evaluateBalance(
+  tasks: BalanceTask[],
+  options: EvaluateBalanceOptions = {}
+): BalanceEvaluation {
+  const { includeResponsibilities = false } = options;
   const left = tasks.filter((t) => t.assignedTo === "left");
   const right = tasks.filter((t) => t.assignedTo === "right");
 
@@ -169,32 +205,55 @@ export function evaluateBalance(tasks: BalanceTask[]): BalanceEvaluation {
   const leftWorkHours = sumHours(left, ["trabajo"]);
   const rightWorkHours = sumHours(right, ["trabajo"]);
 
+  const leftResponsibilityHours = Number((leftStudyHours + leftWorkHours).toFixed(1));
+  const rightResponsibilityHours = Number((rightStudyHours + rightWorkHours).toFixed(1));
+  const leftTotalLoadHours = Number((leftChoreHours + leftResponsibilityHours).toFixed(1));
+  const rightTotalLoadHours = Number((rightChoreHours + rightResponsibilityHours).toFixed(1));
+
   const choreDiff = Number(Math.abs(leftChoreHours - rightChoreHours).toFixed(1));
   const restDiff = Number(Math.abs(leftFreeHours - rightFreeHours).toFixed(1));
+  const responsibilityDiff = Number(
+    Math.abs(leftResponsibilityHours - rightResponsibilityHours).toFixed(1)
+  );
+  const totalLoadDiff = Number(Math.abs(leftTotalLoadHours - rightTotalLoadHours).toFixed(1));
 
   const isChoreBalanced = choreDiff <= 1.5;
   const isRestBalanced = restDiff <= 1.5;
   const bothHaveMinRest = leftFreeHours >= 2.0 && rightFreeHours >= 2.0;
+  const isResponsibilityBalanced = !includeResponsibilities || responsibilityDiff <= 1.5;
+  const isTotalLoadBalanced = !includeResponsibilities || totalLoadDiff <= 1.5;
 
-  // Está equilibrado solo cuando hogar Y descanso están parejos y ambos descansan al menos 2 horas
-  const isBalanced = isChoreBalanced && isRestBalanced && bothHaveMinRest;
+  // Está equilibrado cuando hogar, descanso y (en niveles avanzados) estudio/empleo y carga total son justos
+  const isBalanced =
+    isChoreBalanced &&
+    isRestBalanced &&
+    bothHaveMinRest &&
+    isResponsibilityBalanced &&
+    isTotalLoadBalanced;
 
-  // Inclinación visual según la sobrecarga combinada de tareas
-  const rawDiff = leftChoreHours - rightChoreHours;
+  // Inclinación visual según la sobrecarga activa
+  const rawDiff = includeResponsibilities
+    ? leftTotalLoadHours - rightTotalLoadHours
+    : leftChoreHours - rightChoreHours;
   const rotationDeg = Math.max(-18, Math.min(18, -rawDiff * 3));
 
   let feedbackMessage = "";
   if (isBalanced) {
-    feedbackMessage =
-      "¡Equilibrio perfecto! Tanto las tareas del hogar como las horas de descanso y juego están repartidas por igual. ¡Nadie se sobrecarga y todas y todos descansan!";
+    feedbackMessage = includeResponsibilities
+      ? "¡Equilibrio total! Hogar, estudio/empleo y tiempo de descanso están repartidos con justicia para ambas personas."
+      : "¡Equilibrio perfecto! Tanto las tareas del hogar como las horas de descanso y juego están repartidas por igual. ¡Nadie se sobrecarga y todas y todos descansan!";
   } else if (!isChoreBalanced) {
     if (leftChoreHours > rightChoreHours) {
       feedbackMessage = `La primera persona carga con ${choreDiff}h más de tareas del hogar. Pasa algunas labores a la derecha para emparejar.`;
     } else {
       feedbackMessage = `La segunda persona tiene ${choreDiff}h más de tareas domésticas. Reparte hacia la izquierda para emparejar.`;
     }
+  } else if (!isResponsibilityBalanced) {
+    feedbackMessage = `Desfase en estudio o empleo (${responsibilityDiff}h). Reparte las responsabilidades escolares o laborales para no saturar a una sola persona.`;
+  } else if (!isTotalLoadBalanced) {
+    feedbackMessage = `La carga total combinada (hogar + estudio/empleo) tiene ${totalLoadDiff}h de diferencia (${leftTotalLoadHours}h vs ${rightTotalLoadHours}h). Equilibra los bloques hasta emparejar.`;
   } else if (!isRestBalanced) {
-    feedbackMessage = `¡Cuidado con el descanso! Las tareas están parejas, pero el descanso no: una persona tiene ${leftFreeHours}h y la otra ${rightFreeHours}h. Para que sea justo, ¡la hija o la mamá también tienen derecho a jugar y descansar igual!`;
+    feedbackMessage = `¡Cuidado con el descanso! Las obligaciones están parejas, pero el descanso no: una persona tiene ${leftFreeHours}h y la otra ${rightFreeHours}h. Para que sea justo, ¡todas y todos tienen derecho a jugar y descansar igual!`;
   } else if (!bothHaveMinRest) {
     feedbackMessage =
       "Una de las personas tiene muy poco tiempo libre (menos de 2h). Todas y todos necesitan descansar y divertirse.";
@@ -209,10 +268,18 @@ export function evaluateBalance(tasks: BalanceTask[]): BalanceEvaluation {
     rightStudyHours,
     leftWorkHours,
     rightWorkHours,
+    leftResponsibilityHours,
+    rightResponsibilityHours,
+    leftTotalLoadHours,
+    rightTotalLoadHours,
     choreDiff,
     restDiff,
+    responsibilityDiff,
+    totalLoadDiff,
     isChoreBalanced,
     isRestBalanced,
+    isResponsibilityBalanced,
+    isTotalLoadBalanced,
     isBalanced,
     rotationDeg,
     feedbackMessage,

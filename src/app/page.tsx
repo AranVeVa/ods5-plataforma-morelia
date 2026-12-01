@@ -16,8 +16,6 @@ import {
   Users,
   Trophy,
   Presentation,
-  Volume2,
-  VolumeX,
   Trash2,
 } from "lucide-react";
 
@@ -30,6 +28,7 @@ import IntroPresentation from "@/components/common/IntroPresentation";
 import { GAMES_CATALOG, WORLD_THEMES, LevelKey, getNextGameId } from "@/content/games-meta";
 import { GameId, useProgress } from "@/context/ProgressContext";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 // División de código por minijuego para carga ligera en teléfonos básicos y redes 3G
 const GameLoadingFallback = () => (
@@ -90,11 +89,11 @@ export default function Home() {
 
   const [activeGameId, setActiveGameId] = useState<GameId | null>(null);
   const [axoExpr, setAxoExpr] = useState<MascotExpression>("happy");
-  const [isSpeakingWelcome, setIsSpeakingWelcome] = useState(false);
   const [confirmResetHome, setConfirmResetHome] = useState(false);
   const didInitialMountRef = useRef(false);
 
   const { playClick, playCelebration } = useSound();
+  const { voiceNarration, narrate, stopNarration } = useAccessibility();
 
   // Tras navegar entre presentación, selector, mapa y juego, enfoca el área principal para lectores de pantalla y teclado
   useEffect(() => {
@@ -113,55 +112,34 @@ export default function Home() {
   }, [isHydrated, hasSeenIntro, selectedAgeGroup, activeGameId]);
 
   useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // Ignorar si speechSynthesis no está disponible
-        }
-      }
-    };
-  }, []);
-
-  const stopWelcomeSpeech = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignorar
-      }
-    }
-    setIsSpeakingWelcome(false);
-  };
-
-  const speakAgeWelcome = () => {
-    playClick();
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    if (isSpeakingWelcome) {
-      stopWelcomeSpeech();
+    if (!isHydrated || !hasSeenIntro || activeGameId || !voiceNarration) return;
+    if (selectedAgeGroup === null) {
+      narrate(
+        "Selector de edad. Hola, ¿cuántos años tienes? Elige tu grupo: 6 a 9 años para Valle del Respeto, 10 a 13 años para Ciudad Equidad, 14 años o más para Cumbre Justicia, o Modo Libre para ver los 8 juegos. Navegación con teclado: usa Tab para recorrer las opciones y presiona Enter o Espacio para elegir. En la barra superior tienes Accesibilidad, Logros y el botón rojo Necesito ayuda.",
+        true
+      );
       return;
     }
-    try {
-      window.speechSynthesis.cancel();
-      const text =
-        "Hola, ¿cuántos años tienes? Elige tu grupo de edad para jugar: Verde para 6 a 9 años en el Valle del Respeto; Azul para 10 a 13 años en Ciudad Equidad; o Morado para 14 años en adelante en Cumbre Justicia.";
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "es-MX";
-      u.onend = () => setIsSpeakingWelcome(false);
-      u.onerror = () => setIsSpeakingWelcome(false);
-      setIsSpeakingWelcome(true);
-      window.speechSynthesis.speak(u);
-    } catch {
-      setIsSpeakingWelcome(false);
-    }
-  };
+
+    const worldTitle =
+      selectedAgeGroup === "infantil"
+        ? "Valle del Respeto, de 6 a 9 años"
+        : selectedAgeGroup === "intermedio"
+        ? "Ciudad Equidad, de 10 a 13 años"
+        : selectedAgeGroup === "juvenil"
+        ? "Cumbre Justicia, de 14 años en adelante"
+        : "Modo Libre, con los 8 juegos";
+    narrate(
+      `Mapa principal: ${worldTitle}. Usa Tab para recorrer las tarjetas de misión y presiona Enter en Jugar para abrir un juego y elegir su dificultad. En la barra superior puedes cambiar de edad, abrir Accesibilidad o consultar Logros.`,
+      true
+    );
+  }, [isHydrated, hasSeenIntro, activeGameId, selectedAgeGroup, voiceNarration, narrate]);
 
   const groupSummary = getGroupProgress(selectedAgeGroup);
   const totalStarsAll = getTotalStars();
 
   const handleSelectAge = (level: LevelKey | "todos") => {
-    stopWelcomeSpeech();
+    stopNarration();
     playCelebration();
     setSelectedAgeGroup(level);
     setAxoExpr("celebrating");
@@ -170,14 +148,14 @@ export default function Home() {
   };
 
   const handleOpenGame = (id: GameId) => {
-    stopWelcomeSpeech();
+    stopNarration();
     playClick();
     setActiveGameId(id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleGoHome = () => {
-    stopWelcomeSpeech();
+    stopNarration();
     playClick();
     setActiveGameId(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -212,7 +190,7 @@ export default function Home() {
     };
 
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
         <TopBar
           onGoHome={handleGoHome}
           showHomeButton
@@ -224,7 +202,7 @@ export default function Home() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 max-w-6xl w-full mx-auto px-2.5 xs:px-3 sm:px-5 py-4 sm:py-6 outline-none"
+          className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-2.5 xs:px-3 sm:px-5 py-4 sm:py-6 outline-none"
         >
           {activeGameId === "semaforo" && <SemaforoContacto {...commonProps} />}
           {activeGameId === "balanza" && <BalanzaDelTiempo {...commonProps} />}
@@ -242,12 +220,12 @@ export default function Home() {
   // 0. PRESENTACIÓN INICIAL DEL PROGRAMA
   if (!hasSeenIntro) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-emerald-50 via-sky-50 to-purple-50">
+      <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-gradient-to-br from-emerald-50 via-sky-50 to-purple-50">
         <TopBar />
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 w-full mx-auto px-3 sm:px-5 py-5 sm:py-10 flex items-center justify-center outline-none"
+          className="flex-1 min-w-0 w-full mx-auto px-3 sm:px-5 py-5 sm:py-10 flex items-center justify-center outline-none"
         >
           <IntroPresentation onComplete={markIntroSeen} />
         </main>
@@ -258,13 +236,13 @@ export default function Home() {
   // 1. PANTALLA INICIAL DE SELECCIÓN DE EDAD
   if (selectedAgeGroup === null) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-emerald-50 via-sky-50 to-purple-50">
+      <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-gradient-to-br from-emerald-50 via-sky-50 to-purple-50">
         <TopBar />
 
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 max-w-5xl w-full mx-auto px-3 xs:px-4 py-6 sm:py-10 flex flex-col items-center justify-center space-y-6 sm:space-y-8 animate-fadeIn outline-none"
+          className="flex-1 min-w-0 max-w-5xl w-full mx-auto px-3 xs:px-4 py-6 sm:py-10 flex flex-col items-center justify-center space-y-6 sm:space-y-8 animate-fadeIn outline-none"
         >
           {/* Bienvenida de Axo */}
           <div className="flex flex-col items-center text-center space-y-3 max-w-2xl mx-auto">
@@ -276,7 +254,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => {
-                  stopWelcomeSpeech();
+                  stopNarration();
                   playClick();
                   reopenIntro();
                 }}
@@ -298,27 +276,14 @@ export default function Home() {
               Toca tu edad para empezar a jugar. Tus estrellas se guardan automáticamente solo en este dispositivo:
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={speakAgeWelcome}
-                className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-black border inline-flex items-center gap-1.5 transition-colors ${
-                  isSpeakingWelcome
-                    ? "bg-indigo-600 text-white border-indigo-700"
-                    : "bg-white hover:bg-indigo-50 text-indigo-900 border-indigo-200 shadow-xs"
-                }`}
-              >
-                {isSpeakingWelcome ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                <span>{isSpeakingWelcome ? "Detener voz" : "Escuchar indicaciones"}</span>
-              </button>
-
-              {hasSavedData && totalStarsAll > 0 && (
+            {hasSavedData && totalStarsAll > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                 <span className="min-h-[44px] px-4 py-2 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-black inline-flex items-center gap-1.5">
                   <Trophy className="w-4 h-4 text-amber-600" />
                   Progreso guardado: {totalStarsAll} ⭐
                 </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* 3 Tarjetas de Selección por Rango de Edad */}
@@ -440,7 +405,7 @@ export default function Home() {
       : "¡Modo Libre! Puedes explorar cualquiera de los 3 mundos y 8 estaciones a tu gusto.";
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
       <TopBar
         onOpenAgeSelector={() => {
           setActiveGameId(null);
@@ -451,7 +416,7 @@ export default function Home() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8 outline-none"
+        className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8 outline-none"
       >
         {/* HERO CON MASCOTA AXO + PROGRESO ADAPTADO AL NIVEL DE EDAD */}
         <section

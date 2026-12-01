@@ -5,6 +5,7 @@ import { Play, Clock, ArrowLeft, BookOpen, SlidersHorizontal, Sparkles } from "l
 import { GameId, useProgress } from "@/context/ProgressContext";
 import { GAMES_CATALOG, WORLD_THEMES } from "@/content/games-meta";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 import Button3D from "./Button3D";
 import Mascot from "./Mascot";
 import TutorialOverlay from "./TutorialOverlay";
@@ -54,7 +55,7 @@ const DEFAULT_DIFFICULTIES: DifficultyOption[] = [
   { id: "reto", label: "Nivel 3 · Experto/a", subtitle: "Mayor velocidad, eventos o retos extra", emoji: "🏆" },
 ];
 
-type Phase = "title" | "playing" | "result";
+type Phase = "title" | "difficulty" | "playing" | "result";
 
 export default function GameShell({
   gameId,
@@ -71,6 +72,7 @@ export default function GameShell({
 
   const { setGameProgress } = useProgress();
   const { playClick, playCelebration } = useSound();
+  const { voiceNarration, narrate, stopNarration } = useAccessibility();
 
   const [phase, setPhase] = useState<Phase>("title");
   const phaseContainerRef = useRef<HTMLDivElement | null>(null);
@@ -84,11 +86,27 @@ export default function GameShell({
     }, 30);
     return () => window.clearTimeout(timer);
   }, [phase]);
-  // Para nivel infantil inicia preseleccionado Nivel 1 para reducir fricción al empezar
+  // Para nivel infantil inicia preseleccionado Nivel 1
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(
     meta.levelKey === "infantil" ? "facil" : "normal"
   );
   const [showTutorial, setShowTutorial] = useState(false);
+
+  useEffect(() => {
+    if (!voiceNarration || showTutorial) return;
+    if (phase === "title") {
+      narrate(
+        `Misión: ${meta.title}. ${meta.badge}. ${meta.description}. Presiona Tab y Enter en Elegir dificultad para continuar, o en Cómo se juega para abrir el tutorial.`,
+        true
+      );
+    } else if (phase === "difficulty") {
+      const list = difficulties.map((d) => `${d.label}: ${d.subtitle}`).join(". ");
+      narrate(
+        `Elige tu nivel de dificultad para ${meta.title}. Opciones: ${list}. Usa Tab y Enter para seleccionar un nivel y comenzar de inmediato.`,
+        true
+      );
+    }
+  }, [voiceNarration, showTutorial, phase, meta, difficulties, narrate]);
   const [restartKey, setRestartKey] = useState(0);
   const [resultData, setResultData] = useState<{
     stars: 0 | 1 | 2 | 3;
@@ -106,15 +124,17 @@ export default function GameShell({
       customMessage?: string,
       extraContent?: ReactNode
     ) => {
+      stopNarration();
       setGameProgress(gameId, stars);
       if (stars >= 2) playCelebration();
       setResultData({ stars, score, maxScore, customMessage, extraContent });
       setPhase("result");
     },
-    [gameId, setGameProgress, playCelebration]
+    [gameId, setGameProgress, playCelebration, stopNarration]
   );
 
   const handleStartPlaying = (level: DifficultyLevel = difficulty) => {
+    stopNarration();
     playClick();
     setDifficulty(level);
     setRestartKey((k) => k + 1);
@@ -122,6 +142,7 @@ export default function GameShell({
   };
 
   const handleReplay = () => {
+    stopNarration();
     playClick();
     setRestartKey((k) => k + 1);
     setPhase("playing");
@@ -131,7 +152,7 @@ export default function GameShell({
   const activeDiffMeta = difficulties.find((d) => d.id === difficulty) ?? difficulties[0];
 
   return (
-    <div ref={phaseContainerRef} tabIndex={-1} className="w-full max-w-5xl mx-auto outline-none">
+    <div ref={phaseContainerRef} tabIndex={-1} className="w-full min-w-0 max-w-5xl mx-auto outline-none">
       {phase === "title" && (
         <section
           aria-label={`Pantalla de inicio de ${meta.title}`}
@@ -192,65 +213,29 @@ export default function GameShell({
             </div>
           </div>
 
-          {/* Selector de nivel integrado en un solo paso para hacerlo intuitivo para niñas y niños */}
-          <div className="bg-white/90 rounded-3xl border-2 border-white p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="bg-white/90 rounded-3xl border-2 border-white p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
-                1. Elige tu nivel (puedes cambiarlo después):
+                3 niveles de dificultad disponibles · Sin relojes estresantes
               </span>
-              <span className="text-[11px] font-bold text-slate-500">
-                Seleccionado: <strong className="text-slate-900">{activeDiffMeta?.label}</strong>
+              <span className="text-xs font-bold text-slate-600">
+                Recomendado: <strong className="text-slate-900">{activeDiffMeta?.label}</strong>
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {difficulties.map((d) => {
-                const selected = difficulty === d.id;
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      setDifficulty(d.id);
-                    }}
-                    aria-pressed={selected}
-                    className={`min-h-[96px] text-left p-4 rounded-2xl border-2 transition-all flex flex-col justify-between gap-1.5 ${
-                      selected
-                        ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-sm"
-                        : "border-slate-200 bg-slate-50/80 hover:border-indigo-300 hover:bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-2xl" aria-hidden="true">
-                        {d.emoji}
-                      </span>
-                      {selected && (
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-600 text-white">
-                          Listo
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <h2 className="font-black text-sm text-slate-900">{d.label}</h2>
-                      <p className="text-xs text-slate-600 mt-0.5 leading-snug">{d.subtitle}</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Botones principales de acción inmediata */}
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
               <Button3D
                 variant={accentVariant}
                 size="lg"
-                onClick={() => handleStartPlaying(difficulty)}
+                onClick={() => {
+                  playClick();
+                  setPhase("difficulty");
+                }}
                 icon={<Play className="w-5 h-5 fill-current" />}
                 className="flex-1 sm:flex-initial"
               >
-                ¡Jugar ahora!
+                Elegir dificultad y jugar
               </Button3D>
               <Button3D
                 variant="ghost"
@@ -263,6 +248,81 @@ export default function GameShell({
               >
                 ¿Cómo se juega? (Tutorial)
               </Button3D>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {phase === "difficulty" && (
+        <section
+          aria-label={`Elegir dificultad de ${meta.title}`}
+          className={`rounded-4xl border-2 ${world.borderClass} bg-gradient-to-br ${world.gradientClass} p-4 xs:p-5 sm:p-8 shadow-xl animate-scaleUp space-y-5`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setPhase("title");
+              }}
+              className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/90 hover:bg-white text-slate-800 text-xs font-black border border-slate-300 inline-flex items-center gap-1.5 shadow-xs"
+            >
+              <ArrowLeft className="w-4 h-4" /> Regresar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setShowTutorial(true);
+              }}
+              className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black border border-amber-300 inline-flex items-center gap-1.5"
+            >
+              <BookOpen className="w-4 h-4 text-amber-700" /> Cómo se juega
+            </button>
+          </div>
+
+          <div className="bg-white/95 rounded-3xl border-2 border-white p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="space-y-1">
+              <p className="text-xs font-black uppercase tracking-wider text-indigo-700">
+                {meta.title}
+              </p>
+              <h1 className="text-xl sm:text-3xl font-display font-black text-slate-900">
+                Elige tu nivel de desafío
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                Toca una tarjeta (o selecciónala con Tab y Enter) para iniciar la misión al instante.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {difficulties.map((d) => {
+                const isCurrent = difficulty === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => handleStartPlaying(d.id)}
+                    className={`min-h-[120px] text-left p-4 sm:p-5 rounded-3xl border-2 transition-all flex flex-col justify-between gap-2.5 cursor-pointer hover:-translate-y-0.5 hover:shadow-md ${
+                      isCurrent
+                        ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-sm"
+                        : "border-slate-200 bg-slate-50/90 hover:border-indigo-400 hover:bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-3xl" aria-hidden="true">
+                        {d.emoji}
+                      </span>
+                      <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-full bg-indigo-600 text-white">
+                        Jugar →
+                      </span>
+                    </div>
+                    <div>
+                      <h2 className="font-black text-base text-slate-900">{d.label}</h2>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">{d.subtitle}</p>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -289,7 +349,7 @@ export default function GameShell({
                 type="button"
                 onClick={() => {
                   playClick();
-                  setPhase("title");
+                  setPhase("difficulty");
                 }}
                 className="min-h-[38px] px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-black inline-flex items-center gap-1 border border-indigo-200"
               >
@@ -313,7 +373,7 @@ export default function GameShell({
             difficulty,
             finishGame,
             restartKey,
-            backToDifficulty: () => setPhase("title"),
+            backToDifficulty: () => setPhase("difficulty"),
           })}
         </div>
       )}

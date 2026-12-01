@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { ShieldAlert, X, ShieldCheck } from "lucide-react";
 import DirectorioApoyo from "@/components/DirectorioApoyo";
 import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
+import { useAccessibility } from "@/context/AppProviders";
 import { sound } from "@/utils/audio";
 
 interface EmergencyHelpModalProps {
@@ -13,6 +14,15 @@ interface EmergencyHelpModalProps {
 
 export default function EmergencyHelpModal({ isOpen, onClose }: EmergencyHelpModalProps) {
   const dialogRef = useAccessibleDialog(isOpen, onClose);
+  const { voiceNarration, narrate } = useAccessibility();
+
+  useEffect(() => {
+    if (!isOpen || !voiceNarration) return;
+    narrate(
+      "Directorio de apoyo confidencial en Morelia y México. Si estás en peligro o necesitas ayuda, no estás sola ni solo. Líneas gratuitas: 911 Emergencias, 075 Línea Mujer Michoacán, 800 911 2000 Línea de la Vida y 800 000 5476 Contigo Mujer. Usa Tab para recorrer los botones de llamada y Escape para cerrar esta ventana.",
+      true
+    );
+  }, [isOpen, voiceNarration, narrate]);
 
   if (!isOpen) return null;
 

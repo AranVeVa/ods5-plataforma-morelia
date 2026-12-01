@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Briefcase, TrendingUp, CheckCircle2, AlertTriangle, RotateCcw, Sparkles, Trophy, HelpCircle } from "lucide-react";
 import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
 import Button3D from "@/components/common/Button3D";
@@ -12,6 +12,7 @@ import {
   SALARIO_TUTORIAL,
 } from "@/content/game7-salario";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -126,6 +127,7 @@ function SalarioGameplay({
   ) => void;
 }) {
   const { playClick, playPowerup, playCorrect } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
 
   const [roles, setRoles] = useState<SalarySectorRole[]>(() =>
     INITIAL_SALARY_SECTORS.map((r) => ({ ...r }))
@@ -139,6 +141,15 @@ function SalarioGameplay({
   const audit = useMemo(() => calculateSalaryAudit(current), [current]);
 
   const equitableSectors = roles.filter((r) => calculateSalaryAudit(r).isFullyEquitable).length;
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    narrate(
+      `Igual Salario, Igual Derecho. Sector ${selectedIdx + 1} de ${roles.length}: ${current.sector}, puesto ${current.position}. Salario mujeres ${current.femaleSalary} pesos contra hombres ${current.maleSalary} pesos; brecha del ${audit.gapPct} por ciento. Meta de nivel: ${requiredEquitableCount} sectores equitativos, llevas ${equitableSectors}. Controles de teclado: usa Tab para cambiar de sector, Flecha izquierda o derecha en los deslizadores de salario y promoción, o presiona Enter en Igualar condiciones.`,
+      true
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceNarration, selectedIdx]);
 
   const updateCurrentRole = (patch: Partial<SalarySectorRole>) => {
     setRoles((prev) => prev.map((r, i) => (i === selectedIdx ? { ...r, ...patch } : r)));
@@ -158,6 +169,9 @@ function SalarioGameplay({
         productivityIndex: Math.min(100, r.productivityIndex + ev.productivityDelta),
       }))
     );
+    if (voiceNarration) {
+      narrate(`Medida aplicada en todos los sectores: ${ev.title}. ${ev.description}`, true);
+    }
   };
 
   const handleEqualCurrent = () => {
@@ -167,6 +181,12 @@ function SalarioGameplay({
       femalePromotionRate: current.malePromotionRate,
       productivityIndex: Math.min(100, current.productivityIndex + 4),
     });
+    if (voiceNarration) {
+      narrate(
+        `Condiciones igualadas en ${current.sector}: salario de ${current.maleSalary} pesos y promoción del ${current.malePromotionRate} por ciento para mujeres y hombres bajo el Artículo 86.`,
+        true
+      );
+    }
   };
 
   const handleComplete = () => {

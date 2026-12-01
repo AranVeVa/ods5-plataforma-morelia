@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Users, Scale, RotateCcw, CheckCircle2, Trophy, Plus, Trash2, Clock, Sparkles } from "lucide-react";
 import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
 import Button3D from "@/components/common/Button3D";
@@ -14,6 +14,7 @@ import {
   VALOR_TUTORIAL,
 } from "@/content/game6-valor";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -60,7 +61,7 @@ function CategoryBarsSvg({ cocina, limpieza, cuidados }: { cocina: number; limpi
   ];
 
   return (
-    <svg viewBox="0 0 260 110" className="w-full h-28" role="img" aria-label="Horas semanales por categoría">
+    <svg viewBox="0 0 260 110" className="w-full h-auto max-h-28" role="img" aria-label="Horas semanales por categoría">
       {bars.map((b, i) => {
         const y = 12 + i * 33;
         const w = Math.max(6, (b.value / max) * 145);
@@ -103,6 +104,7 @@ function ValorGameplay({
   ) => void;
 }) {
   const { playClick, playPowerup, playCorrect } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
 
   const [members, setMembers] = useState<CareFamilyMember[]>(() =>
     difficulty === "facil"
@@ -115,6 +117,15 @@ function ValorGameplay({
     () => calculateCareEconomy(members, hourlyWage),
     [members, hourlyWage]
   );
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    narrate(
+      `El Valor Invisible, calculadora del trabajo doméstico y de cuidado. Actualmente las mujeres cubren el ${summary.femaleCareSharePct} por ciento del cuidado frente al ${summary.maleCareSharePct} por ciento de los hombres, con un valor económico mensual de ${summary.monthlyTotalMxn.toLocaleString("es-MX")} pesos. Controles de teclado: usa Tab hasta los deslizadores y Flecha izquierda o derecha para ajustar horas semanales, o presiona Enter en Repartir equitativamente.`,
+      true
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceNarration]);
 
   const updateMemberHours = (
     id: string,
@@ -135,17 +146,34 @@ function ValorGameplay({
         ? { ...DEFAULT_CARE_FAMILY[3] }
         : { ...DEFAULT_CARE_FAMILY[4] };
     setMembers((prev) => [...prev, extra]);
+    if (voiceNarration) {
+      narrate(`Se agregó ${extra.name} al modelo familiar.`, true);
+    }
   };
 
   const handleRemoveMember = (id: string) => {
     if (members.length <= 2) return;
     playClick();
+    const removed = members.find((m) => m.id === id);
     setMembers((prev) => prev.filter((m) => m.id !== id));
+    if (voiceNarration && removed) {
+      narrate(`Se quitó a ${removed.name} de la familia.`, true);
+    }
   };
 
   const handleAutoBalance = () => {
     playPowerup();
-    setMembers((prev) => distributeCareEquitably(prev));
+    setMembers((prev) => {
+      const next = distributeCareEquitably(prev);
+      if (voiceNarration) {
+        const nextSummary = calculateCareEconomy(next, hourlyWage);
+        narrate(
+          `Distribución equitativa aplicada. Ahora el reparto de cuidados es ${nextSummary.femaleCareSharePct} por ciento mujeres y ${nextSummary.maleCareSharePct} por ciento hombres.`,
+          true
+        );
+      }
+      return next;
+    });
   };
 
   const handleFinish = () => {

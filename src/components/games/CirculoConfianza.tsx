@@ -13,6 +13,7 @@ import {
   CIRCULO_TUTORIAL,
 } from "@/content/game8-circulo";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -65,6 +66,7 @@ function CirculoGameplay({
   onComplete: (stars: 0 | 1 | 2 | 3, score: number, maxScore: number, msg: string) => void;
 }) {
   const { playClick, playCorrect, playAlert } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
 
   const initialCase: StoryScenarioKey =
     difficulty === "facil" ? "noviazgo" : difficulty === "normal" ? "digital" : "escolar";
@@ -86,6 +88,42 @@ function CirculoGameplay({
 
   const scenario = STORY_SCENARIOS[engineState.scenarioKey];
   const node = scenario.nodes[engineState.currentNodeId] || scenario.nodes[scenario.startNode];
+
+  React.useEffect(() => {
+    if (!voiceNarration) return;
+    if (!acceptedWarning) {
+      narrate(
+        "Círculo de Confianza. Advertencia de contenido sensible: esta historia aborda violencia digital, control en el noviazgo y acoso escolar con enfoque preventivo. En cualquier momento dispones del botón Salida rápida y el directorio Necesito ayuda. Usa Tab y Enter en Entendido iniciar historia.",
+        true
+      );
+      return;
+    }
+
+    const impactText = engineState.lastConsequence
+      ? `Resultado de tu decisión: ${engineState.lastConsequence}. ${engineState.lastNote ?? ""} `
+      : "";
+    const choicesText =
+      !node.isTerminal && node.choices.length > 0
+        ? `Opciones de respuesta: ${node.choices
+            .map((c, idx) => `Opción ${idx + 1}: ${c.text}`)
+            .join(". ")}. Usa Tab para recorrer las opciones y presiona Enter para decidir.`
+        : "Historia completada. Presiona Tab y Enter en Finalizar Caso y Ver Estrellas, o explora el directorio de apoyo.";
+    narrate(
+      `${impactText}${scenario.title}. Medidor de apoyo al ${engineState.supportMeter} por ciento. ${node.speaker}: ${node.title}. ${node.dialogue}. ${choicesText}`,
+      true
+    );
+  }, [
+    voiceNarration,
+    acceptedWarning,
+    engineState.scenarioKey,
+    engineState.currentNodeId,
+    engineState.supportMeter,
+    engineState.lastConsequence,
+    engineState.lastNote,
+    scenario.title,
+    node,
+    narrate,
+  ]);
 
   const handleSelectCase = (key: StoryScenarioKey) => {
     playClick();

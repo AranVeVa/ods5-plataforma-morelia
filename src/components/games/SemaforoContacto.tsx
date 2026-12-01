@@ -2,8 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Volume2,
-  VolumeX,
   CheckCircle2,
   ShieldAlert,
   ArrowRight,
@@ -23,6 +21,7 @@ import {
 } from "@/content/game1-semaforo";
 import { useSound } from "@/hooks/useSound";
 import { useKeyboardControls } from "@/hooks/useKeyboardControls";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -239,7 +238,7 @@ function SemaforoGameplay({
   const [chosenColor, setChosenColor] = useState<TrafficColor | null>(null);
   const [score, setScore] = useState(0);
   const [shakeWrong, setShakeWrong] = useState(false);
-  const [readAloud, setReadAloud] = useState(false);
+  const { voiceNarration, narrate } = useAccessibility();
 
   // Body map state
   const [selectedZone, setSelectedZone] = useState<BodyZoneInfo["id"]>("chest_hip");
@@ -251,74 +250,28 @@ function SemaforoGameplay({
   const current = missions[idx];
   const zoneDetail = BODY_ZONES_INFO.find((z) => z.id === selectedZone)!;
 
-  const stopSpeech = React.useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignorar si speechSynthesis no está disponible
-      }
-    }
-  }, []);
-
   React.useEffect(() => {
-    return () => {
-      stopSpeech();
-    };
-  }, [stopSpeech]);
-
-  const speak = React.useCallback(
-    (text: string, force: boolean = false) => {
-      if (!force && !readAloud) return;
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = "es-MX";
-        window.speechSynthesis.speak(u);
-      } catch {
-        // Ignorar fallos de voz en navegadores restringidos
-      }
-    },
-    [readAloud]
-  );
-
-  React.useEffect(() => {
-    if (!readAloud) return;
+    if (!voiceNarration) return;
     if (step === "missions" && current) {
       if (chosenColor === null) {
-        speak(
-          `Misión ${idx + 1}. ${current.title}. ${current.situation}. Elige Verde, Amarillo o Rojo.`,
+        narrate(
+          `Misión ${idx + 1} de ${missions.length}. ${current.title}. ${current.situation}. Controles de teclado: presiona 1 para Verde, 2 para Amarillo o 3 para Rojo, o muévete con Tab y Enter.`,
           true
         );
       }
     } else if (step === "bodymap") {
-      speak(
-        `Mapa corporal respetuoso. Toca cada zona para conocer tus límites. ${zoneDetail.label}. ${zoneDetail.rule}`,
+      narrate(
+        `Mapa corporal respetuoso. ${zoneDetail.label}. ${zoneDetail.rule}. ${zoneDetail.examples}. Usa Tab para explorar cada zona corporal y presiona Enter para escucharla.`,
         true
       );
     } else if (step === "trusted") {
-      speak(
-        "¿A quién le cuentas si un secreto te incomoda? Elige una opción en pantalla.",
+      narrate(
+        "Paso final: ¿A quién le cuentas si un secreto te incomoda? Usa Tab para recorrer las opciones y presiona Enter para elegir.",
         true
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readAloud, step, idx]);
-
-  const handleToggleAutoVoice = () => {
-    playClick();
-    setReadAloud((prev) => {
-      const next = !prev;
-      if (!next) {
-        stopSpeech();
-      } else if (step === "missions" && current && chosenColor !== null) {
-        const prefix = chosenColor === current.correctColor ? "Excelente." : "Casi.";
-        speak(`${prefix} ${current.explanation}. Axo dice: ${current.axoTip}`, true);
-      }
-      return next;
-    });
-  };
+  }, [voiceNarration, step, idx]);
 
   const handleChooseColor = (color: TrafficColor) => {
     if (chosenColor !== null || step !== "missions") return;
@@ -328,12 +281,22 @@ function SemaforoGameplay({
     if (isRight) {
       playCorrect();
       setScore((s) => s + 100);
-      speak(`¡Excelente! ${current.explanation}. Axo dice: ${current.axoTip}`);
+      if (voiceNarration) {
+        narrate(
+          `¡Excelente! ${current.explanation}. Axo dice: ${current.axoTip}. Presiona Tab y Enter para pasar a la siguiente situación.`,
+          true
+        );
+      }
     } else {
       playAlert();
       setShakeWrong(true);
       setTimeout(() => setShakeWrong(false), 450);
-      speak(`Casi. ${current.explanation}. Axo dice: ${current.axoTip}`);
+      if (voiceNarration) {
+        narrate(
+          `Casi. ${current.explanation}. Axo dice: ${current.axoTip}. Presiona Tab y Enter para continuar.`,
+          true
+        );
+      }
     }
   };
 
@@ -364,8 +327,8 @@ function SemaforoGameplay({
       setInspectedZones((prev) => [...prev, id]);
     }
     const zone = BODY_ZONES_INFO.find((z) => z.id === id);
-    if (zone) {
-      speak(`${zone.label}. ${zone.rule}. ${zone.examples}`);
+    if (zone && voiceNarration) {
+      narrate(`${zone.label}. ${zone.rule}. ${zone.examples}`, true);
     }
   };
 
@@ -378,8 +341,8 @@ function SemaforoGameplay({
     } else {
       playAlert();
     }
-    if (found) {
-      speak(`${found.name}. ${found.feedback}`);
+    if (found && voiceNarration) {
+      narrate(`${found.name}. ${found.feedback}`, true);
     }
   };
 
@@ -418,20 +381,6 @@ function SemaforoGameplay({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleToggleAutoVoice}
-            aria-pressed={readAloud}
-            className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 ${
-              readAloud
-                ? "bg-indigo-600 text-white border-indigo-700"
-                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-            }`}
-          >
-            {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            {readAloud ? "Voz Automática ON" : "Voz Automática"}
-          </button>
-
           <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold" role="tablist" aria-label="Pasos del juego">
             <button
               type="button"

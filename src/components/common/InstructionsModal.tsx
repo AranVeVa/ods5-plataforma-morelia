@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { BookOpen, X, Play, Target, CheckCircle2, Lightbulb } from "lucide-react";
 import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
+import { useAccessibility } from "@/context/AppProviders";
 import { sound } from "@/utils/audio";
 
 interface InstructionsModalProps {
@@ -25,6 +26,15 @@ export default function InstructionsModal({
   onStart,
 }: InstructionsModalProps) {
   const dialogRef = useAccessibleDialog(isOpen, onClose);
+  const { voiceNarration, narrate } = useAccessibility();
+
+  useEffect(() => {
+    if (!isOpen || !voiceNarration) return;
+    narrate(
+      `Instrucciones de ${title}. Objetivo: ${objective}. Reglas: ${rules.join(". ")}. Consejos: ${tips.join(". ")}. Usa Tab y Enter para continuar o presiona Escape para cerrar.`,
+      true
+    );
+  }, [isOpen, voiceNarration, title, objective, rules, tips, narrate]);
 
   if (!isOpen) return null;
 

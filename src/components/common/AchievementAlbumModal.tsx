@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X, Trophy, Star, HardDrive, Trash2, Lock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useProgress } from "@/context/ProgressContext";
+import { useAccessibility } from "@/context/AppProviders";
 import { useSound } from "@/hooks/useSound";
 import { GAMES_CATALOG } from "@/content/games-meta";
 import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
@@ -27,6 +28,7 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
     lastSavedAt,
   } = useProgress();
   const { playClick, playCelebration } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
   const [savedToast, setSavedToast] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearedToast, setClearedToast] = useState(false);
@@ -40,12 +42,20 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
 
   const dialogRef = useAccessibleDialog(isOpen, handleClose);
 
-  if (!isOpen) return null;
-
   const totalStars = getTotalStars();
   const maxStars = GAMES_CATALOG.length * 3;
   const completedCount = getCompletedGames();
   const percent = Math.round((totalStars / maxStars) * 100);
+
+  useEffect(() => {
+    if (!isOpen || !voiceNarration) return;
+    narrate(
+      `Álbum de logros y avance local. Tienes ${totalStars} de ${maxStars} estrellas y ${completedCount} de ${GAMES_CATALOG.length} misiones completadas, equivalente al ${percent} por ciento. Tu avance se guarda en este dispositivo. Usa Tab para recorrer Guardar ahora, Eliminar progreso o Cerrar, y Escape para salir.`,
+      true
+    );
+  }, [isOpen, voiceNarration, totalStars, maxStars, completedCount, percent, narrate]);
+
+  if (!isOpen) return null;
 
   const handleSaveNow = () => {
     playCelebration();
@@ -53,6 +63,9 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
     if (ok) {
       setClearedToast(false);
       setSavedToast(true);
+      if (voiceNarration) {
+        narrate("Avance guardado correctamente en este dispositivo.", true);
+      }
       setTimeout(() => setSavedToast(false), 3000);
     }
   };
@@ -63,6 +76,9 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
     setConfirmClear(false);
     setSavedToast(false);
     setClearedToast(true);
+    if (voiceNarration) {
+      narrate("Progreso eliminado de este dispositivo.", true);
+    }
   };
 
   return (

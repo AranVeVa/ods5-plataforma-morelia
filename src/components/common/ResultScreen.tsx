@@ -1,9 +1,10 @@
 "use client";
-import React, { ReactNode } from "react";
+import React, { ReactNode, useEffect } from "react";
 import StarRating from "./StarRating";
 import Button3D from "./Button3D";
 import Mascot, { MascotExpression } from "./Mascot";
 import Confetti from "./Confetti";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface ResultScreenProps {
   stars: 0 | 1 | 2 | 3;
@@ -66,6 +67,19 @@ export default function ResultScreen({
       : stars >= 1
       ? "¡Sigue adelante!"
       : "¡Ánimo!");
+
+  const { voiceNarration, narrate } = useAccessibility();
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    const scoreText =
+      score !== undefined && maxScore !== undefined ? `Puntuación: ${score} de ${maxScore} puntos. ` : "";
+    const badgeText = badge ? `Insignia desbloqueada: ${badge.label}. ` : "";
+    narrate(
+      `${displayTitle} Obtuviste ${stars} de 3 estrellas. ${scoreText}${badgeText}${displayMessage}. Tu progreso se guardó en este dispositivo. Usa Tab y Enter para elegir Volver a jugar, Siguiente misión o Volver al Mapa.`,
+      true
+    );
+  }, [voiceNarration, displayTitle, stars, score, maxScore, badge, displayMessage, narrate]);
 
   return (
     <div

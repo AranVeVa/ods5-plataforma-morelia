@@ -13,6 +13,7 @@ import {
 } from "@/content/game5-escudo";
 import { useSound } from "@/hooks/useSound";
 import { drawRoundedRect } from "@/utils/canvas";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -45,6 +46,13 @@ function EscudoGameplay({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { playShield, playCorrect, playAlert, playPowerup, playClick } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
+  const voiceRef = useRef({ voiceNarration, narrate });
+  const lastEventSpeechRef = useRef(0);
+
+  useEffect(() => {
+    voiceRef.current = { voiceNarration, narrate };
+  }, [voiceNarration, narrate]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -57,6 +65,14 @@ function EscudoGameplay({
   );
 
   const targetScore = difficulty === "facil" ? 400 : difficulty === "normal" ? 650 : 900;
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    narrate(
+      `Escudo Emocional. Meta de este nivel: ${targetScore} puntos cuidando tu bienestar. Controles de teclado: usa Flecha izquierda y Flecha derecha, o A y D, para mover el escudo y atrapar emociones sanas. Presiona P para pausar o Tab y Enter en Iniciar para jugar.`,
+      true
+    );
+  }, [voiceNarration, targetScore, narrate]);
 
   const inputRef = useRef({ left: false, right: false });
 
@@ -171,6 +187,9 @@ function EscudoGameplay({
         if (currentIdx !== g.currentWorldIdx) {
           g.currentWorldIdx = currentIdx;
           setWorldIdx(currentIdx);
+          if (voiceRef.current.voiceNarration) {
+            voiceRef.current.narrate(`Avanzaste al entorno ${world.name}.`, true);
+          }
         }
 
         // Recarga continua y automática del escudo (+14% por segundo)
@@ -237,11 +256,19 @@ function EscudoGameplay({
             ent.x <= g.playerX + g.playerW;
 
           if (hit) {
+            const speakThrottled = (msg: string, priority: boolean = false) => {
+              const t = Date.now();
+              if (voiceRef.current.voiceNarration && (priority || t - lastEventSpeechRef.current > 2400)) {
+                lastEventSpeechRef.current = t;
+                voiceRef.current.narrate(msg, priority);
+              }
+            };
             if (ent.kind === "powerup") {
               playPowerup();
               g.shieldEnergy = 100;
               g.wellness = Math.min(100, g.wellness + 15);
               setRecentMsg(ent.explanation);
+              speakThrottled(ent.explanation, true);
             } else if (ent.kind === "emotion") {
               playCorrect();
               g.score += 75;
@@ -254,6 +281,7 @@ function EscudoGameplay({
               g.caught[ent.label] = { ...prevItem, count: prevItem.count + 1 };
               setScore(g.score);
               setRecentMsg(`✓ ${ent.label}: ${ent.explanation}`);
+              speakThrottled(`Emoción sana: ${ent.label}. ${ent.explanation}`);
             } else {
               if (g.shieldEnergy >= 18) {
                 playShield();
@@ -268,10 +296,12 @@ function EscudoGameplay({
                 g.deflected[ent.label] = { ...prevTx, count: prevTx.count + 1 };
                 setScore(g.score);
                 setRecentMsg(`🛡️ Escudo repelió "${ent.label}" con éxito.`);
+                speakThrottled(`Escudo repelió ${ent.label}.`);
               } else {
                 playAlert();
                 g.wellness = Math.max(0, g.wellness - 20);
                 setRecentMsg(`⚠️ "${ent.label}": ${ent.explanation}`);
+                speakThrottled(`Alerta, sin escudo contra ${ent.label}. ${ent.explanation}`, true);
               }
             }
             setWellness(g.wellness);

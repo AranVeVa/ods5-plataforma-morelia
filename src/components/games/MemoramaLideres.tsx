@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Clock, Flame, Volume2, RotateCcw, Sparkles, Timer } from "lucide-react";
+import { Clock, Flame, RotateCcw, Sparkles, Timer } from "lucide-react";
 import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
-import Button3D from "@/components/common/Button3D";
 import { FEMALE_LEADERS, FemaleLeader, MEMORAMA_TUTORIAL } from "@/content/game3-memorama";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -82,6 +82,7 @@ function MemoramaGameplay({
   onComplete: (stars: 0 | 1 | 2 | 3, score: number, maxScore: number, msg: string) => void;
 }) {
   const { playFlip, playCorrect, playAlert, playClick } = useSound();
+  const { voiceNarration, narrate, stopNarration } = useAccessibility();
 
   const targetPairs = difficulty === "facil" ? 3 : difficulty === "normal" ? 6 : 8;
   const timedLimit = difficulty === "facil" ? 90 : difficulty === "normal" ? 120 : 140;
@@ -98,6 +99,14 @@ function MemoramaGameplay({
   const [running, setRunning] = useState(false);
   const [capsule, setCapsule] = useState<FemaleLeader | null>(null);
   const [statusMsg, setStatusMsg] = useState("");
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    narrate(
+      `Memorama de Pioneras Mexicanas. Tablero con ${targetPairs} parejas por descubrir. Controles de teclado: usa Tab para desplazarte entre las cartas ocultas y presiona Enter para voltearlas.`,
+      true
+    );
+  }, [voiceNarration, targetPairs, narrate]);
 
   const timeoutsRef = useRef<number[]>([]);
   const completedRef = useRef<boolean>(false);
@@ -118,15 +127,9 @@ function MemoramaGameplay({
   useEffect(() => {
     return () => {
       clearPendingTimeouts();
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // Ignorar
-        }
-      }
+      stopNarration();
     };
-  }, [clearPendingTimeouts]);
+  }, [clearPendingTimeouts, stopNarration]);
 
   const initDeck = useCallback(() => {
     clearPendingTimeouts();
@@ -227,7 +230,11 @@ function MemoramaGameplay({
           setScore(nextScore);
           setMatchedCount(nextMatched);
           setCapsule(c1.leader);
-          setStatusMsg(`Pareja encontrada: ${c1.leader.name}. ${c1.leader.achievement}`);
+          const matchText = `Pareja encontrada: ${c1.leader.name}, ${c1.leader.role}. ${c1.leader.achievement}. Dato curioso: ${c1.leader.funFact}`;
+          setStatusMsg(matchText);
+          if (voiceNarration) {
+            narrate(matchText, true);
+          }
 
           if (nextMatched === targetPairs) {
             setRunning(false);
@@ -250,27 +257,15 @@ function MemoramaGameplay({
           playAlert();
           setCombo(0);
           setStatusMsg("Las cartas no coinciden, intenta otra pareja.");
+          if (voiceNarration) {
+            narrate("Las cartas no coinciden, intenta otra pareja.", true);
+          }
           setCards((prev) =>
             prev.map((c, idx) => (idx === i1 || idx === i2 ? { ...c, isFlipped: false } : c))
           );
           setFlipped([]);
         }, 800);
       }
-    }
-  };
-
-  const speakLeader = (leader: FemaleLeader) => {
-    playClick();
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(
-        `${leader.name}. ${leader.role}. ${leader.achievement}. Dato curioso: ${leader.funFact}`
-      );
-      u.lang = "es-MX";
-      window.speechSynthesis.speak(u);
-    } catch {
-      // Ignorar si speechSynthesis no está disponible
     }
   };
 
@@ -359,14 +354,6 @@ function MemoramaGameplay({
               Dato curioso: {capsule.funFact}
             </p>
           </div>
-          <Button3D
-            variant="secondary"
-            size="sm"
-            onClick={() => speakLeader(capsule)}
-            icon={<Volume2 className="w-4 h-4" />}
-          >
-            Escuchar
-          </Button3D>
         </div>
       )}
 

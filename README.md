@@ -78,8 +78,8 @@ Diseñada para funcionar con fluidez en equipos escolares modestos, teléfonos d
   - **Texto grande:** Escala tipográfica fluida sin desbordamiento horizontal en pantallas móviles.
   - **Alto contraste:** Esquema oscuro WCAG AA/AAA con distinción de bordes en estados activos.
   - **Reducir movimiento:** Sincronizado automáticamente con la preferencia del sistema operativo (`prefers-reduced-motion`).
-  - **Lectura en voz alta (`Web Speech API`):** Disponible en la presentación inicial, el selector de edad, los tutoriales y las situaciones de lectura infantil (*Semáforo del Respeto* y *Memorama de Pioneras*).
-  - **Enlace de salto y navegación por teclado:** Acceso completo con `Tab`, `Enter`, `Escape`, flechas direccionales y atajos numéricos.
+  - **Narración por voz unificada (`Web Speech API`):** Control centralizado desde el menú *Accesibilidad* (`src/utils/speech.ts`) que lee en voz alta las pantallas, opciones, preguntas, respuestas, eventos y controles de teclado en toda la plataforma.
+  - **Enlace de salto y navegación por teclado:** Acceso completo con `Tab`, `Enter`, `Escape`, flechas direccionales y atajos numéricos, con lectura de controles de teclado integrada en la narración.
 
 ### 4.4 Ciberseguridad defensiva (OWASP Top 10)
 En `next.config.ts`, para despliegues con servidor Next.js (como Vercel o entorno local de producción), se aplican cabeceras HTTP de endurecimiento:
@@ -96,12 +96,12 @@ Integra indicadores oficiales de México (**INEGI**, Cuenta Satélite del Trabaj
 
 ## 5. Descripción funcional de los módulos y los 8 minijuegos
 
-La experiencia inicia con una **Presentación Guiada** protagonizada por **Axo** (ajolote nativo del Lago de Pátzcuaro ilustrado en SVG), continúa con el selector de edad y despliega el mapa de aventura correspondiente. Cada juego cuenta con 3 niveles de dificultad seleccionables directamente en un paso junto a su tutorial interactivo.
+La experiencia inicia con una **Presentación Guiada** protagonizada por **Axo** (ajolote nativo del Lago de Pátzcuaro ilustrado en SVG), continúa con el selector de edad y despliega el mapa de aventura correspondiente. Cada juego incluye portada de misión, selector dedicado de 3 niveles de dificultad y tutorial interactivo.
 
 ### Mundo 1: Valle del Respeto (Nivel Infantil, 6 a 9 años)
-1. **Semáforo del Respeto (`SemaforoContacto.tsx`):** Clasificación de 12 situaciones cotidianas (verde = respeto y acuerdo mutuo, amarillo = tú decides y puedes rechazar abrazos o toques, rojo = detenerse de inmediato y pedir ayuda), lectura en voz alta instantánea, mapa corporal neutro interactivo en SVG y escena de elección de adultos de confianza.
-2. **La Balanza del Tiempo (`BalanzaDelTiempo.tsx`):** Balanza física animada en SVG para distribuir labores domésticas, cuidados, estudio, empleo y descanso en dos modos familiares (*Hijos: Sofía y Mateo* y *Padres: Laura y Carlos*), además de eventos sorpresa. La balanza solo valida el equilibrio cuando tanto el trabajo del hogar como las horas de descanso y juego son justos para ambas personas.
-3. **Memorama de Pioneras (`MemoramaLideres.tsx`):** Tableros de memoria 3D (`3x2`, `4x3` y `4x4` con modo contrarreloj opcional) con retratos vectoriales de referentes mexicanas y michoacanas (Katya Echazarreta, Amalia Solórzano de Cárdenas, Sor Juana Inés de la Cruz, Dra. Julieta Fierro, Elvia Carrillo Puerto, Dra. Matilde Montoya, Mariana Navarro y Frida Kahlo), sistema de rachas y cápsulas biográficas narradas.
+1. **Semáforo del Respeto (`SemaforoContacto.tsx`):** Clasificación de 12 situaciones cotidianas (verde = respeto y acuerdo mutuo, amarillo = tú decides y puedes rechazar abrazos o toques, rojo = detenerse de inmediato y pedir ayuda), mapa corporal neutro interactivo en SVG y escena de elección de adultos de confianza.
+2. **La Balanza del Tiempo (`BalanzaDelTiempo.tsx`):** Balanza física animada en SVG para distribuir labores en dos modos familiares (*Hijos: Sofía y Mateo* y *Padres: Laura y Carlos*), además de eventos sorpresa. En el nivel básico se centra en tareas del hogar y descanso sin actividades extra; en dificultades avanzadas incorpora tareas escolares o empleo laboral dentro del cálculo de equilibrio y carga total.
+3. **Memorama de Pioneras (`MemoramaLideres.tsx`):** Tableros de memoria 3D (`3x2`, `4x3` y `4x4` con modo contrarreloj opcional) con retratos vectoriales de referentes mexicanas y michoacanas (Katya Echazarreta, Amalia Solórzano de Cárdenas, Sor Juana Inés de la Cruz, Dra. Julieta Fierro, Elvia Carrillo Puerto, Dra. Matilde Montoya, Mariana Navarro y Frida Kahlo), sistema de rachas y cápsulas biográficas.
 
 ### Mundo 2: Ciudad Equidad (Nivel Intermedio, 10 a 13 años)
 4. **El Muro de los Mitos (`MuroDeLosMitos.tsx`):** Videojuego arcade tipo *Breakout* en HTML5 Canvas con bucle *delta-time*, bloques resistentes, *power-ups* (bola múltiple, barra ancha, bola lenta), control por mouse, arrastre táctil, teclado y botones continuos en pantalla. Cada mito derribado desbloquea su argumento de realidad en el panel lateral y en el resumen final.

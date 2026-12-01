@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { Printer, BookOpen, MessageCircle, Target, Lock, ShieldAlert } from "lucide-react";
 import TopBar from "@/components/common/TopBar";
 import DirectorioApoyo from "@/components/DirectorioApoyo";
 import { GAMES_CATALOG } from "@/content/games-meta";
 import Button3D from "@/components/common/Button3D";
+import { useAccessibility } from "@/context/AppProviders";
 
 const CLASSROOM_QUESTIONS: Record<string, string[]> = {
   semaforo: [
@@ -47,13 +48,23 @@ const CLASSROOM_QUESTIONS: Record<string, string[]> = {
 };
 
 export default function DocentesPage() {
+  const { voiceNarration, narrate } = useAccessibility();
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    narrate(
+      "Guía pedagógica de aula ODS 5 Morelia para docentes y familias. Página informativa de solo lectura sobre las 8 misiones, metas 5.2 y 5.4 de la ONU y directorio de apoyo. Usa Tab para recorrer las acciones e imprimir o volver al mapa.",
+      true
+    );
+  }, [voiceNarration, narrate]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-slate-50">
       <div className="print:hidden">
         <TopBar showHomeButton />
       </div>
 
-      <main id="main-content" tabIndex={-1} className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 outline-none">
         {/* Encabezado */}
         <section className="bg-white rounded-4xl border-2 border-indigo-200 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">

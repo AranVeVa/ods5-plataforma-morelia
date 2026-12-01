@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { ArrowLeftRight, AlertCircle, CheckCircle2, RotateCcw, Users2 } from "lucide-react";
 import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
 import Button3D from "@/components/common/Button3D";
@@ -13,17 +13,19 @@ import {
   BalanceTask,
   BalanceMode,
   evaluateBalance,
+  filterTasksByDifficulty,
 } from "@/content/game2-balanza";
 import { useSound } from "@/hooks/useSound";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
   onNextGame?: () => void;
 }
 
-function getInitialTasks(mode: BalanceMode): BalanceTask[] {
+function getInitialTasks(mode: BalanceMode, difficulty: DifficultyLevel): BalanceTask[] {
   const base = mode === "hijos" ? TASKS_HIJOS : TASKS_PADRES;
-  return base.map((t) => ({ ...t }));
+  return filterTasksByDifficulty(base, difficulty);
 }
 
 function BalanzaGameplay({
@@ -34,33 +36,64 @@ function BalanzaGameplay({
   onComplete: (stars: 0 | 1 | 2 | 3, score: number, maxScore: number, msg: string) => void;
 }) {
   const { playClick, playCorrect, playPowerup } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
+  const includeResponsibilities = difficulty !== "facil";
 
   const [mode, setMode] = useState<BalanceMode>("hijos");
-  const [tasks, setTasks] = useState<BalanceTask[]>(() => getInitialTasks("hijos"));
+  const [tasks, setTasks] = useState<BalanceTask[]>(() => getInitialTasks("hijos", difficulty));
   const [triggeredEvents, setTriggeredEvents] = useState<string[]>([]);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [moves, setMoves] = useState(0);
 
   const profile = FAMILY_PROFILES.find((p) => p.mode === mode) || FAMILY_PROFILES[0];
-  const evalResult = useMemo(() => evaluateBalance(tasks), [tasks]);
+  const evalResult = useMemo(
+    () => evaluateBalance(tasks, { includeResponsibilities }),
+    [tasks, includeResponsibilities]
+  );
 
   const leftTasks = tasks.filter((t) => t.assignedTo === "left");
   const rightTasks = tasks.filter((t) => t.assignedTo === "right");
 
+  useEffect(() => {
+    if (!voiceNarration) return;
+    const extraRule = includeResponsibilities
+      ? " En este nivel avanzado también cuentan las tareas de estudio o empleo y la carga total."
+      : "";
+    narrate(
+      `La Balanza del Tiempo, modo ${profile.title}.${extraRule} Estado actual: ${evalResult.feedbackMessage} Para jugar con teclado, usa Tab hasta los botones Pasar de cada actividad y presiona Enter para moverla al otro lado.`,
+      true
+    );
+  }, [voiceNarration, profile.title, includeResponsibilities, difficulty]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSwitchMode = (newMode: BalanceMode) => {
     playClick();
     setMode(newMode);
-    setTasks(getInitialTasks(newMode));
+    const nextTasks = getInitialTasks(newMode, difficulty);
+    setTasks(nextTasks);
     setTriggeredEvents([]);
     setMoves(0);
+    if (voiceNarration) {
+      const nextEval = evaluateBalance(nextTasks, { includeResponsibilities });
+      narrate(`Cambiaste a ${newMode === "hijos" ? "Hijos, Sofía y Mateo" : "Padres, Mamá y Papá"}. ${nextEval.feedbackMessage}`, true);
+    }
   };
 
   const moveTask = (taskId: string, side: "left" | "right") => {
     playClick();
     setMoves((m) => m + 1);
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, assignedTo: side } : t))
-    );
+    setTasks((prev) => {
+      const updated = prev.map((t) => (t.id === taskId ? { ...t, assignedTo: side } : t));
+      if (voiceNarration) {
+        const moved = updated.find((t) => t.id === taskId);
+        const nextEval = evaluateBalance(updated, { includeResponsibilities });
+        const destName = side === "left" ? profile.leftName : profile.rightName;
+        narrate(
+          `${moved?.name ?? "Actividad"} asignada a ${destName}. ${nextEval.feedbackMessage}`,
+          true
+        );
+      }
+      return updated;
+    });
   };
 
   const triggerEvent = (eventId: string) => {
@@ -70,18 +103,28 @@ function BalanzaGameplay({
     playPowerup();
     setTriggeredEvents((prev) => [...prev, eventId]);
     setTasks((prev) => [...prev, ...ev.addedTasks.map((t) => ({ ...t }))]);
+    if (voiceNarration) {
+      narrate(`Evento sorpresa activado: ${ev.title}. ${ev.description}`, true);
+    }
   };
 
   const handleReset = () => {
     playClick();
-    setTasks(getInitialTasks(mode));
+    setTasks(getInitialTasks(mode, difficulty));
     setTriggeredEvents([]);
     setMoves(0);
+    if (voiceNarration) {
+      narrate("Actividades reiniciadas a su reparto inicial.", true);
+    }
   };
 
   const handleCompleteMission = () => {
     playCorrect();
-    const penalty = Math.round((evalResult.choreDiff + evalResult.restDiff) * 20);
+    const diffPenalty =
+      evalResult.choreDiff +
+      evalResult.restDiff +
+      (includeResponsibilities ? evalResult.responsibilityDiff + evalResult.totalLoadDiff : 0);
+    const penalty = Math.round(diffPenalty * 20);
     const eventBonus = triggeredEvents.length * 100;
     const score = Math.max(100, 300 + eventBonus - penalty);
     const maxScore = 300 + (difficulty === "reto" ? 200 : 100);
@@ -92,16 +135,19 @@ function BalanzaGameplay({
         ? 2
         : 1;
 
+    const responsibilityMsg = includeResponsibilities
+      ? ` y responsabilidades de estudio/empleo (${evalResult.leftResponsibilityHours}h vs ${evalResult.rightResponsibilityHours}h)`
+      : "";
     onComplete(
       stars,
       score,
       maxScore,
-      `Lograste equilibrar el hogar (${evalResult.leftChoreHours}h vs ${evalResult.rightChoreHours}h) y el descanso (${evalResult.leftFreeHours}h vs ${evalResult.rightFreeHours}h) en ${profile.title}.`
+      `Lograste equilibrar el hogar (${evalResult.leftChoreHours}h vs ${evalResult.rightChoreHours}h)${responsibilityMsg} y el descanso (${evalResult.leftFreeHours}h vs ${evalResult.rightFreeHours}h) en ${profile.title}.`
     );
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-3 xs:p-4 sm:p-8 space-y-5 sm:space-y-6 min-w-0 max-w-full overflow-x-clip">
       {/* Selector de Rol: Hijos vs Padres */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
@@ -151,16 +197,16 @@ function BalanzaGameplay({
         </div>
       )}
 
-      {/* Indicadores duales: Hogar Y Descanso */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Indicadores de equilibrio (Hogar, Descanso y en niveles avanzados Estudio/Empleo) */}
+      <div className={`grid grid-cols-1 gap-3 min-w-0 ${includeResponsibilities ? "lg:grid-cols-3 sm:grid-cols-2" : "sm:grid-cols-2"}`}>
         <div
-          className={`p-3.5 rounded-2xl border-2 flex items-center justify-between ${
+          className={`p-3.5 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2 min-w-0 ${
             evalResult.isChoreBalanced
               ? "bg-emerald-50 border-emerald-300 text-emerald-950"
               : "bg-amber-50 border-amber-300 text-amber-950"
           }`}
         >
-          <div>
+          <div className="min-w-0">
             <span className="text-[11px] font-black uppercase tracking-wider block">
               1. Tareas de Hogar y Cuidados
             </span>
@@ -168,19 +214,19 @@ function BalanzaGameplay({
               {profile.leftName}: {evalResult.leftChoreHours}h &nbsp;vs&nbsp; {profile.rightName}: {evalResult.rightChoreHours}h
             </span>
           </div>
-          <span className="text-xs font-black px-2.5 py-1 rounded-full bg-white shadow-xs">
+          <span className="text-xs font-black px-2.5 py-1 rounded-full bg-white shadow-xs shrink-0">
             {evalResult.isChoreBalanced ? "✓ Niveladas" : `Desfase: ${evalResult.choreDiff}h`}
           </span>
         </div>
 
         <div
-          className={`p-3.5 rounded-2xl border-2 flex items-center justify-between ${
+          className={`p-3.5 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2 min-w-0 ${
             evalResult.isRestBalanced
               ? "bg-emerald-50 border-emerald-300 text-emerald-950"
               : "bg-rose-50 border-rose-300 text-rose-950"
           }`}
         >
-          <div>
+          <div className="min-w-0">
             <span className="text-[11px] font-black uppercase tracking-wider block">
               2. Horas de Descanso y Juego
             </span>
@@ -188,18 +234,42 @@ function BalanzaGameplay({
               {profile.leftName}: {evalResult.leftFreeHours}h &nbsp;vs&nbsp; {profile.rightName}: {evalResult.rightFreeHours}h
             </span>
           </div>
-          <span className="text-xs font-black px-2.5 py-1 rounded-full bg-white shadow-xs">
+          <span className="text-xs font-black px-2.5 py-1 rounded-full bg-white shadow-xs shrink-0">
             {evalResult.isRestBalanced ? "✓ Niveladas" : `Desfase: ${evalResult.restDiff}h`}
           </span>
         </div>
+
+        {includeResponsibilities && (
+          <div
+            className={`p-3.5 rounded-2xl border-2 flex flex-wrap items-center justify-between gap-2 min-w-0 sm:col-span-2 lg:col-span-1 ${
+              evalResult.isResponsibilityBalanced && evalResult.isTotalLoadBalanced
+                ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+                : "bg-indigo-50 border-indigo-300 text-indigo-950"
+            }`}
+          >
+            <div className="min-w-0">
+              <span className="text-[11px] font-black uppercase tracking-wider block">
+                3. Estudio / Empleo y Carga Total
+              </span>
+              <span className="text-sm font-bold">
+                {profile.leftName}: {evalResult.leftResponsibilityHours}h (Total {evalResult.leftTotalLoadHours}h) &nbsp;vs&nbsp; {profile.rightName}: {evalResult.rightResponsibilityHours}h (Total {evalResult.rightTotalLoadHours}h)
+              </span>
+            </div>
+            <span className="text-xs font-black px-2.5 py-1 rounded-full bg-white shadow-xs shrink-0">
+              {evalResult.isResponsibilityBalanced && evalResult.isTotalLoadBalanced
+                ? "✓ Niveladas"
+                : `Desfase: ${Math.max(evalResult.responsibilityDiff, evalResult.totalLoadDiff)}h`}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* BALANZA ANIMADA SVG */}
-      <div className="bg-gradient-to-b from-sky-50 to-slate-50 rounded-3xl p-4 sm:p-5 border-2 border-sky-100 flex flex-col items-center gap-3">
-        <div className="w-full max-w-lg">
+      <div className="bg-gradient-to-b from-sky-50 to-slate-50 rounded-3xl p-3 xs:p-4 sm:p-5 border-2 border-sky-100 flex flex-col items-center gap-3 min-w-0">
+        <div className="w-full max-w-lg min-w-0">
           <svg
             viewBox="0 0 420 170"
-            className="w-full h-36 sm:h-40"
+            className="w-full h-auto max-h-36 sm:max-h-40"
             role="img"
             aria-label={`Balanza: ${profile.leftName} tiene ${evalResult.leftChoreHours} horas de hogar y ${evalResult.leftFreeHours} horas de descanso; ${profile.rightName} tiene ${evalResult.rightChoreHours} horas de hogar y ${evalResult.rightFreeHours} horas de descanso.`}
           >
@@ -298,7 +368,7 @@ function BalanzaGameplay({
       </div>
 
       {/* COLUMNAS INTERACTIVAS DRAG & DROP / BOTONES MOVER */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 min-w-0">
         {/* Columna Izquierda */}
         <div
           onDragOver={(e) => e.preventDefault()}
@@ -308,18 +378,23 @@ function BalanzaGameplay({
             if (id) moveTask(id, "left");
             setDraggedId(null);
           }}
-          className="rounded-3xl border-2 border-rose-200 bg-rose-50/40 p-4 space-y-3"
+          className="rounded-3xl border-2 border-rose-200 bg-rose-50/40 p-3 xs:p-4 space-y-3 min-w-0"
         >
-          <div className="flex items-center justify-between border-b border-rose-200 pb-2.5">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{profile.leftEmoji}</span>
-              <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 pb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-2xl shrink-0">{profile.leftEmoji}</span>
+              <div className="min-w-0">
                 <h3 className="font-black text-sm text-slate-900">{profile.leftName}</h3>
                 <p className="text-[11px] text-slate-500">{profile.leftRole}</p>
               </div>
             </div>
             <div className="text-right text-[11px] font-bold text-slate-700">
               <span className="block text-slate-900">Hogar: {evalResult.leftChoreHours}h</span>
+              {includeResponsibilities && (
+                <span className="block text-indigo-700">
+                  Estudio/Empleo: {evalResult.leftResponsibilityHours}h
+                </span>
+              )}
               <span className="text-emerald-700">Descanso/Juego: {evalResult.leftFreeHours}h</span>
             </div>
           </div>
@@ -374,18 +449,23 @@ function BalanzaGameplay({
             if (id) moveTask(id, "right");
             setDraggedId(null);
           }}
-          className="rounded-3xl border-2 border-blue-200 bg-blue-50/40 p-4 space-y-3"
+          className="rounded-3xl border-2 border-blue-200 bg-blue-50/40 p-3 xs:p-4 space-y-3 min-w-0"
         >
-          <div className="flex items-center justify-between border-b border-blue-200 pb-2.5">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{profile.rightEmoji}</span>
-              <div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 pb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-2xl shrink-0">{profile.rightEmoji}</span>
+              <div className="min-w-0">
                 <h3 className="font-black text-sm text-slate-900">{profile.rightName}</h3>
                 <p className="text-[11px] text-slate-500">{profile.rightRole}</p>
               </div>
             </div>
             <div className="text-right text-[11px] font-bold text-slate-700">
               <span className="block text-slate-900">Hogar: {evalResult.rightChoreHours}h</span>
+              {includeResponsibilities && (
+                <span className="block text-indigo-700">
+                  Estudio/Empleo: {evalResult.rightResponsibilityHours}h
+                </span>
+              )}
               <span className="text-emerald-700">Descanso/Juego: {evalResult.rightFreeHours}h</span>
             </div>
           </div>
@@ -441,9 +521,9 @@ export default function BalanzaDelTiempo({ onHome, onNextGame }: GameProps) {
       gameId="balanza"
       tutorialSteps={BALANZA_TUTORIAL}
       difficulties={[
-        { id: "facil", label: "Nivel 1 · Rutina Equitativa", subtitle: "Equilibra tareas y descanso entre hermanos o padres", emoji: "⚖️" },
-        { id: "normal", label: "Nivel 2 · Fin de Semana", subtitle: "Más labores y tiempo libre para nivelar", emoji: "📅" },
-        { id: "reto", label: "Nivel 3 · Con Eventos Sorpresa", subtitle: "Resuelve imprevistos sin sobrecargar a nadie", emoji: "👶" },
+        { id: "facil", label: "Nivel 1 · Rutina Equitativa", subtitle: "Solo tareas del hogar y descanso, sin actividades extra", emoji: "⚖️" },
+        { id: "normal", label: "Nivel 2 · Fin de Semana", subtitle: "Equilibra hogar, descanso y además estudio o empleo", emoji: "📅" },
+        { id: "reto", label: "Nivel 3 · Con Eventos Sorpresa", subtitle: "Carga total (hogar + estudio/empleo) e imprevistos", emoji: "👶" },
       ]}
       onHome={onHome}
       onNextGame={onNextGame}

@@ -7,6 +7,7 @@ import Button3D from "@/components/common/Button3D";
 import { MYTH_BRICKS_POOL, MURO_TUTORIAL } from "@/content/game4-muro";
 import { useSound } from "@/hooks/useSound";
 import { drawRoundedRect } from "@/utils/canvas";
+import { useAccessibility } from "@/context/AppProviders";
 
 interface GameProps {
   onHome?: () => void;
@@ -67,6 +68,12 @@ function MuroGameplay({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { playBrickHit, playBounce, playPowerup, playAlert, playCorrect, playClick } = useSound();
+  const { voiceNarration, narrate } = useAccessibility();
+  const voiceRef = useRef({ voiceNarration, narrate });
+
+  useEffect(() => {
+    voiceRef.current = { voiceNarration, narrate };
+  }, [voiceNarration, narrate]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -78,6 +85,14 @@ function MuroGameplay({
 
   const baseSpeed = difficulty === "facil" ? 210 : difficulty === "normal" ? 245 : 285;
   const brickCount = difficulty === "facil" ? 6 : difficulty === "normal" ? 9 : 12;
+
+  useEffect(() => {
+    if (!voiceNarration) return;
+    narrate(
+      `El Muro de los Mitos. Tienes ${brickCount} mitos por derribar y 3 vidas. Controles de teclado: usa Flecha izquierda y Flecha derecha, o las teclas A y D, para mover la barra. Presiona P para pausar, o Tab y Enter en Iniciar Arcade para comenzar.`,
+      true
+    );
+  }, [voiceNarration, brickCount, narrate]);
 
   const inputRef = useRef({
     left: false,
@@ -446,6 +461,12 @@ function MuroGameplay({
                 setCombo(g.combo);
                 setScore(g.score);
                 setUnlockedTruths((prev) => [{ myth: b.myth, truth: b.truth }, ...prev]);
+                if (voiceRef.current.voiceNarration) {
+                  voiceRef.current.narrate(
+                    `Mito derribado: ${b.myth}. Realidad: ${b.truth}`,
+                    true
+                  );
+                }
 
                 if (Math.random() < 0.45) {
                   const roll = Math.random();
@@ -474,6 +495,9 @@ function MuroGameplay({
           g.combo = 0;
           setLives(g.lives);
           setCombo(0);
+          if (g.lives > 0 && voiceRef.current.voiceNarration) {
+            voiceRef.current.narrate(`Perdiste una bola. Te quedan ${g.lives} vidas.`, true);
+          }
 
           if (g.lives <= 0) {
             g.finished = true;
