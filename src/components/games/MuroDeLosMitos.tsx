@@ -252,8 +252,8 @@ function MuroGameplay({
       const H = canvas.height;
 
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#0f172a");
-      bg.addColorStop(1, "#1e293b");
+      bg.addColorStop(0, "#1e293b");
+      bg.addColorStop(1, "#312e81");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
@@ -713,7 +713,7 @@ function MuroGameplay({
                 }
               }
             }}
-            className="w-full rounded-3xl border-4 border-slate-800 shadow-lg bg-slate-900 cursor-ew-resize"
+            className="w-full rounded-3xl border-2 border-indigo-200 shadow-md bg-slate-800 cursor-ew-resize"
             aria-label="Tablero arcade El Muro de los Mitos"
           />
 

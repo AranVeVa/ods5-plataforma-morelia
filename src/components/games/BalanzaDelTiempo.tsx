@@ -147,7 +147,7 @@ function BalanzaGameplay({
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-3 xs:p-4 sm:p-8 space-y-5 sm:space-y-6 min-w-0 max-w-full overflow-x-clip">
+    <div className="bg-white rounded-4xl border border-sky-200/90 shadow-lg p-3 xs:p-4 sm:p-8 space-y-5 sm:space-y-6 min-w-0 max-w-full overflow-x-clip">
       {/* Selector de Rol: Hijos vs Padres */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
@@ -265,53 +265,92 @@ function BalanzaGameplay({
       </div>
 
       {/* BALANZA ANIMADA SVG */}
-      <div className="bg-gradient-to-b from-sky-50 to-slate-50 rounded-3xl p-3 xs:p-4 sm:p-5 border-2 border-sky-100 flex flex-col items-center gap-3 min-w-0">
+      <div className="bg-gradient-to-b from-sky-50/70 via-white to-slate-50/80 rounded-3xl p-3 xs:p-4 sm:p-5 border border-sky-200/80 flex flex-col items-center gap-3.5 min-w-0">
         <div className="w-full max-w-lg min-w-0">
           <svg
-            viewBox="0 0 420 170"
-            className="w-full h-auto max-h-36 sm:max-h-40"
+            viewBox="0 0 420 198"
+            className="w-full h-auto max-h-44 sm:max-h-48"
             role="img"
-            aria-label={`Balanza: ${profile.leftName} tiene ${evalResult.leftChoreHours} horas de hogar y ${evalResult.leftFreeHours} horas de descanso; ${profile.rightName} tiene ${evalResult.rightChoreHours} horas de hogar y ${evalResult.rightFreeHours} horas de descanso.`}
+            aria-label={`Balanza: ${profile.leftName} tiene ${evalResult.leftChoreHours} horas de hogar${includeResponsibilities ? `, ${evalResult.leftResponsibilityHours} horas de estudio o empleo` : ""} y ${evalResult.leftFreeHours} horas de descanso; ${profile.rightName} tiene ${evalResult.rightChoreHours} horas de hogar${includeResponsibilities ? `, ${evalResult.rightResponsibilityHours} horas de estudio o empleo` : ""} y ${evalResult.rightFreeHours} horas de descanso.`}
           >
-            {/* Base */}
-            <rect x="150" y="150" width="120" height="12" rx="6" fill="#0369a1" />
-            <rect x="202" y="46" width="16" height="106" rx="6" fill="#0284c7" />
+            <defs>
+              <linearGradient id="balanza-pedestal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#38bdf8" />
+                <stop offset="100%" stopColor="#0284c7" />
+              </linearGradient>
+              <linearGradient id="balanza-beam" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#f59e0b" />
+                <stop offset="50%" stopColor="#fbbf24" />
+                <stop offset="100%" stopColor="#f59e0b" />
+              </linearGradient>
+            </defs>
 
-            {/* Barra inclinable con física suave CSS */}
+            {/* Base suave y pedestal */}
+            <rect x="166" y="180" width="88" height="10" rx="5" fill="#0369a1" opacity="0.9" />
+            <rect x="203" y="44" width="14" height="138" rx="7" fill="url(#balanza-pedestal)" />
+
+            {/* Barra inclinable con etiquetas separadas debajo de los platillos (sin cruces con cuerdas) */}
             <g
               style={{
-                transformOrigin: "210px 48px",
+                transformOrigin: "210px 44px",
                 transform: `rotate(${evalResult.rotationDeg}deg)`,
                 transition: "transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)",
               }}
             >
-              <line x1="65" y1="48" x2="355" y2="48" stroke="#f59e0b" strokeWidth="9" strokeLinecap="round" />
+              <line x1="68" y1="44" x2="352" y2="44" stroke="url(#balanza-beam)" strokeWidth="8.5" strokeLinecap="round" />
 
               {/* Platillo izquierdo */}
-              <line x1="75" y1="48" x2="48" y2="102" stroke="#64748b" strokeWidth="2.5" />
-              <line x1="75" y1="48" x2="102" y2="102" stroke="#64748b" strokeWidth="2.5" />
-              <path d="M 32 102 Q 75 124 118 102 Z" fill={evalResult.isBalanced ? "#22c55e" : "#f43f5e"} />
-              <text x="75" y="83" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#0f172a">
+              <line x1="78" y1="44" x2="46" y2="88" stroke="#94a3b8" strokeWidth="2.2" />
+              <line x1="78" y1="44" x2="110" y2="88" stroke="#94a3b8" strokeWidth="2.2" />
+              <path
+                d="M 32 88 Q 78 106 124 88 Z"
+                fill={evalResult.isBalanced ? "#34d399" : "#fb7185"}
+              />
+              <rect
+                x="30"
+                y="108"
+                width="96"
+                height="34"
+                rx="9"
+                fill="#ffffff"
+                stroke={evalResult.isBalanced ? "#a7f3d0" : "#fecdd3"}
+                strokeWidth="1.5"
+              />
+              <text x="78" y="122" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#1e293b">
                 {evalResult.leftChoreHours}h hogar
               </text>
-              <text x="75" y="96" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#047857">
+              <text x="78" y="135" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#047857">
                 {evalResult.leftFreeHours}h juego
               </text>
 
               {/* Platillo derecho */}
-              <line x1="345" y1="48" x2="318" y2="102" stroke="#64748b" strokeWidth="2.5" />
-              <line x1="345" y1="48" x2="372" y2="102" stroke="#64748b" strokeWidth="2.5" />
-              <path d="M 302 102 Q 345 124 388 102 Z" fill={evalResult.isBalanced ? "#22c55e" : "#3b82f6"} />
-              <text x="345" y="83" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#0f172a">
+              <line x1="342" y1="44" x2="310" y2="88" stroke="#94a3b8" strokeWidth="2.2" />
+              <line x1="342" y1="44" x2="374" y2="88" stroke="#94a3b8" strokeWidth="2.2" />
+              <path
+                d="M 296 88 Q 342 106 388 88 Z"
+                fill={evalResult.isBalanced ? "#34d399" : "#60a5fa"}
+              />
+              <rect
+                x="294"
+                y="108"
+                width="96"
+                height="34"
+                rx="9"
+                fill="#ffffff"
+                stroke={evalResult.isBalanced ? "#a7f3d0" : "#bfdbfe"}
+                strokeWidth="1.5"
+              />
+              <text x="342" y="122" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#1e293b">
                 {evalResult.rightChoreHours}h hogar
               </text>
-              <text x="345" y="96" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#047857">
+              <text x="342" y="135" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#047857">
                 {evalResult.rightFreeHours}h juego
               </text>
             </g>
 
             {/* Pivote central */}
-            <circle cx="210" cy="48" r="10" fill="#fbbf24" stroke="#b45309" strokeWidth="2.5" />
+            <circle cx="210" cy="44" r="9.5" fill="#fbbf24" stroke="#b45309" strokeWidth="2.2" />
+            <circle cx="210" cy="44" r="3.5" fill="#fef3c7" />
           </svg>
         </div>
 
@@ -319,10 +358,10 @@ function BalanzaGameplay({
         <div
           role="status"
           aria-live="polite"
-          className={`w-full rounded-2xl p-3.5 border-2 flex flex-col sm:flex-row items-start sm:items-center gap-3 ${
+          className={`w-full rounded-2xl p-3.5 border flex flex-col sm:flex-row items-start sm:items-center gap-3 ${
             evalResult.isBalanced
-              ? "bg-emerald-50 border-emerald-400 text-emerald-950"
-              : "bg-white border-amber-300 text-slate-800"
+              ? "bg-emerald-50/90 border-emerald-300 text-emerald-950"
+              : "bg-white border-amber-200 text-slate-800 shadow-2xs"
           }`}
         >
           <div className="flex items-start sm:items-center gap-2.5 flex-1">
@@ -335,31 +374,32 @@ function BalanzaGameplay({
           </div>
           {evalResult.isBalanced && (
             <Button3D variant="success" size="sm" onClick={handleCompleteMission} className="w-full sm:w-auto">
-              ¡Validar Equilibrio! ⭐
+              ¡Validar equilibrio! ⭐
             </Button3D>
           )}
         </div>
 
         {/* Retos y Eventos Sorpresa */}
-        <div className="w-full flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50/80 border border-amber-200 rounded-2xl text-xs">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50/60 border border-amber-200/80 rounded-2xl text-xs">
           <span className="font-bold text-amber-950 flex items-center gap-1.5">
             <span>⚡</span> Eventos sorpresa (pon a prueba tu justicia familiar):
           </span>
           <div className="flex flex-wrap gap-2">
             {SURPRISE_EVENTS.map((ev) => {
               const active = triggeredEvents.includes(ev.id);
+              const shortLabel = ev.title.replace(/^¡?Evento Sorpresa:\s*/i, "¡");
               return (
                 <button
                   key={ev.id}
                   onClick={() => triggerEvent(ev.id)}
                   disabled={active}
-                  className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-black border transition-all ${
+                  className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all ${
                     active
-                      ? "bg-amber-200 text-amber-950 border-amber-400"
-                      : "bg-white hover:bg-amber-100 text-amber-900 border-amber-300 shadow-2xs"
+                      ? "bg-amber-200/80 text-amber-950 border-amber-300"
+                      : "bg-white hover:bg-amber-50 text-amber-900 border-amber-200 shadow-2xs"
                   }`}
                 >
-                  {ev.emoji} {active ? "Ocurrido ✓" : ev.title.split(":")[1]?.trim() || ev.title}
+                  {ev.emoji} {active ? "Ocurrido ✓" : shortLabel}
                 </button>
               );
             })}

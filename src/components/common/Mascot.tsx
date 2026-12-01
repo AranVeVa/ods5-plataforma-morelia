@@ -48,8 +48,8 @@ export default function Mascot({
         {/* Pensamiento */}
         <circle cx="155" cy="45" r="4" fill="#c4b5fd" opacity="0.8" />
         <circle cx="162" cy="36" r="5" fill="#c4b5fd" opacity="0.9" />
-        <circle cx="171" cy="26" r="7" fill="#a78bfa" />
-        <text x="168" y="30" fontSize="8" fill="white" textAnchor="middle" dominantBaseline="middle">?</text>
+        <circle cx="171" cy="25" r="8" fill="#8b5cf6" />
+        <text x="171" y="26.5" fontSize="7.5" fontWeight="bold" fill="white" textAnchor="middle" dominantBaseline="middle">¿?</text>
       </>
     ),
     celebrating: (

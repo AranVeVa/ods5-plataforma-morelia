@@ -23,10 +23,10 @@ const ACCENT_CLASSES: Record<
   NonNullable<TutorialOverlayProps["accentColor"]>,
   { header: string; bar: string }
 > = {
-  indigo: { header: "from-indigo-600 to-indigo-700", bar: "bg-indigo-600" },
-  emerald: { header: "from-emerald-600 to-teal-700", bar: "bg-emerald-600" },
-  blue: { header: "from-blue-600 to-cyan-700", bar: "bg-blue-600" },
-  violet: { header: "from-violet-600 to-purple-700", bar: "bg-violet-600" },
+  indigo: { header: "from-indigo-500 to-indigo-600", bar: "bg-indigo-600" },
+  emerald: { header: "from-emerald-500 to-teal-600", bar: "bg-emerald-600" },
+  blue: { header: "from-sky-500 to-blue-600", bar: "bg-sky-600" },
+  violet: { header: "from-violet-500 to-indigo-600", bar: "bg-violet-600" },
 };
 
 /**
@@ -87,7 +87,7 @@ export default function TutorialOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm animate-fadeIn p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-sm animate-fadeIn p-3"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tutorial-title"

@@ -292,13 +292,13 @@ export default function Home() {
             <button
               type="button"
               onClick={() => handleSelectAge("infantil")}
-              className="group text-left p-5 sm:p-7 rounded-4xl border-3 border-emerald-300 bg-gradient-to-br from-white via-emerald-50/60 to-emerald-100/50 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:ring-4 focus-visible:ring-emerald-400"
+              className="group text-left p-5 sm:p-7 rounded-4xl border-2 border-emerald-200/90 bg-gradient-to-br from-white via-emerald-50/45 to-emerald-100/35 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:ring-4 focus-visible:ring-emerald-300"
             >
               <div className="space-y-2.5">
                 <span className="text-4xl block group-hover:scale-110 transition-transform" aria-hidden="true">
                   🌱
                 </span>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 inline-block">
+                <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-50 text-emerald-900 border border-emerald-200 inline-block">
                   6 a 9 años · Infantil
                 </span>
                 <h2 className="text-xl font-display font-black text-slate-900">
@@ -308,7 +308,7 @@ export default function Home() {
                   3 misiones alegres: aprender a decir ¡NO!, repartir tareas en casa y conocer científicas admirables.
                 </p>
               </div>
-              <div className="pt-3 border-t border-emerald-200 flex items-center justify-between text-xs font-black text-emerald-800">
+              <div className="pt-3 border-t border-emerald-100 flex items-center justify-between text-xs font-black text-emerald-800">
                 <span>3 misiones · 9 estrellas</span>
                 <span className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white group-hover:translate-x-0.5 transition-transform">
                   Entrar →
@@ -320,13 +320,13 @@ export default function Home() {
             <button
               type="button"
               onClick={() => handleSelectAge("intermedio")}
-              className="group text-left p-5 sm:p-7 rounded-4xl border-3 border-blue-300 bg-gradient-to-br from-white via-blue-50/60 to-cyan-100/50 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:ring-4 focus-visible:ring-blue-400"
+              className="group text-left p-5 sm:p-7 rounded-4xl border-2 border-sky-200/90 bg-gradient-to-br from-white via-sky-50/45 to-teal-100/30 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:ring-4 focus-visible:ring-sky-300"
             >
               <div className="space-y-2.5">
                 <span className="text-4xl block group-hover:scale-110 transition-transform" aria-hidden="true">
                   ⚡
                 </span>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-900 border border-blue-300 inline-block">
+                <span className="px-3 py-1 rounded-full text-xs font-black bg-sky-50 text-sky-900 border border-sky-200 inline-block">
                   10 a 13 años · Intermedio
                 </span>
                 <h2 className="text-xl font-display font-black text-slate-900">
@@ -336,9 +336,9 @@ export default function Home() {
                   3 desafíos arcade: demoledor de mitos, escudo emocional y simulador del valor del hogar.
                 </p>
               </div>
-              <div className="pt-3 border-t border-blue-200 flex items-center justify-between text-xs font-black text-blue-800">
+              <div className="pt-3 border-t border-sky-100 flex items-center justify-between text-xs font-black text-sky-800">
                 <span>3 misiones · 9 estrellas</span>
-                <span className="px-3 py-1.5 rounded-xl bg-blue-600 text-white group-hover:translate-x-0.5 transition-transform">
+                <span className="px-3 py-1.5 rounded-xl bg-sky-600 text-white group-hover:translate-x-0.5 transition-transform">
                   Entrar →
                 </span>
               </div>
@@ -348,13 +348,13 @@ export default function Home() {
             <button
               type="button"
               onClick={() => handleSelectAge("juvenil")}
-              className="group text-left p-5 sm:p-7 rounded-4xl border-3 border-violet-300 bg-gradient-to-br from-white via-violet-50/60 to-purple-100/50 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:ring-4 focus-visible:ring-violet-400"
+              className="group text-left p-5 sm:p-7 rounded-4xl border-2 border-violet-200/90 bg-gradient-to-br from-white via-violet-50/45 to-indigo-100/35 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:ring-4 focus-visible:ring-violet-300"
             >
               <div className="space-y-2.5">
                 <span className="text-4xl block group-hover:scale-110 transition-transform" aria-hidden="true">
                   🚀
                 </span>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-violet-100 text-violet-900 border border-violet-300 inline-block">
+                <span className="px-3 py-1 rounded-full text-xs font-black bg-violet-50 text-violet-900 border border-violet-200 inline-block">
                   14+ años · Juvenil
                 </span>
                 <h2 className="text-xl font-display font-black text-slate-900">
@@ -364,7 +364,7 @@ export default function Home() {
                   2 experiencias avanzadas: igualdad salarial (Art. 86 LFT) y novela gráfica interactiva.
                 </p>
               </div>
-              <div className="pt-3 border-t border-violet-200 flex items-center justify-between text-xs font-black text-violet-800">
+              <div className="pt-3 border-t border-violet-100 flex items-center justify-between text-xs font-black text-violet-800">
                 <span>2 misiones · 6 estrellas</span>
                 <span className="px-3 py-1.5 rounded-xl bg-violet-600 text-white group-hover:translate-x-0.5 transition-transform">
                   Entrar →
@@ -426,8 +426,8 @@ export default function Home() {
           <div className="relative grid grid-cols-1 lg:grid-cols-[1.3fr_0.9fr] gap-6 items-center">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-black">
-                  <MapPin className="w-3.5 h-3.5" /> Morelia, Michoacán · ODS 5
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-black">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-700" /> Morelia, Michoacán · Igualdad de Género
                 </span>
                 <button
                   type="button"
@@ -435,7 +435,7 @@ export default function Home() {
                     playClick();
                     setSelectedAgeGroup(null);
                   }}
-                  className="min-h-[36px] px-3 py-1 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 text-xs font-black inline-flex items-center gap-1 transition-colors"
+                  className="min-h-[36px] px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-black inline-flex items-center gap-1 transition-colors"
                 >
                   <Users className="w-3 h-3" />
                   <span>
@@ -456,7 +456,7 @@ export default function Home() {
                     playClick();
                     reopenIntro();
                   }}
-                  className="min-h-[36px] px-3 py-1 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                  className="min-h-[36px] px-3 py-1 rounded-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold inline-flex items-center gap-1 transition-colors"
                 >
                   <Presentation className="w-3 h-3 text-indigo-600" />
                   <span>Presentación</span>
@@ -470,7 +470,7 @@ export default function Home() {
                   ? "Ciudad Equidad (10–13 años)"
                   : selectedAgeGroup === "juvenil"
                   ? "Cumbre Justicia (14+ años)"
-                  : "Mapa Completo de Aventura ODS 5"}
+                  : "Mapa Completo de Aventura"}
               </h1>
 
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl font-medium">
@@ -480,7 +480,7 @@ export default function Home() {
                   ? "3 desafíos interactivos para derribar mitos, expresar emociones sanas y conocer el valor del trabajo en casa."
                   : selectedAgeGroup === "juvenil"
                   ? "2 simulaciones avanzadas sobre derechos salariales, igualdad en el empleo y prevención de la violencia digital."
-                  : "8 minijuegos interactivos de equidad de género diseñados con Privacy by Design y accesibilidad."}
+                  : "8 minijuegos interactivos de equidad de género con guardado local seguro y accesibilidad universal."}
               </p>
 
               {/* Barra de progreso exclusiva para su grupo de edad */}
@@ -585,8 +585,8 @@ export default function Home() {
                             aria-label={`Ir a ${g.shortTitle}`}
                             className={`w-11 h-11 rounded-full font-black text-xs flex flex-col items-center justify-center border-2 transition-transform hover:scale-110 ${
                               gStars > 0
-                                ? "bg-amber-400 border-amber-600 text-amber-950 shadow-sm"
-                                : "bg-white border-slate-800 text-slate-900 shadow-xs"
+                                ? "bg-amber-300 border-amber-500 text-amber-950 shadow-xs"
+                                : "bg-white border-slate-300 text-slate-700 hover:border-indigo-400 shadow-2xs"
                             }`}
                           >
                             <span>#{g.order}</span>
@@ -739,8 +739,8 @@ export default function Home() {
 
           <div className="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-xs space-y-2">
             <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>Green IT & WCAG 2.1 AA</span>
+              <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
+              <span>Diseño Ligero y Accesible</span>
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
               Gráficos SVG nativos y Web Audio API sintetizado para carga rápida en redes escolares 3G y teléfonos de cualquier tamaño.
@@ -772,8 +772,8 @@ export default function Home() {
       <footer className="bg-white border-t border-slate-200 py-6 mt-8 text-center text-xs text-slate-700">
         <div className="max-w-6xl mx-auto px-4 space-y-2 flex flex-col items-center">
           <BrandLogo size={32} showText={true} compact={true} />
-          <p className="font-medium text-slate-700">
-            Tecnología Cívica y Educación Socioemocional • Privacy by Design • Código abierto para escuelas de Morelia, Michoacán
+          <p className="font-medium text-slate-600">
+            Tecnología Cívica y Educación Socioemocional · Privacidad por diseño · Código abierto para escuelas de Morelia, Michoacán
           </p>
           <p className="text-[11px] text-slate-600 font-semibold flex flex-wrap items-center justify-center gap-1">
             <PhoneCall className="w-3 h-3 text-rose-600 shrink-0" aria-hidden="true" />

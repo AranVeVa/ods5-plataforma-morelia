@@ -479,7 +479,7 @@ function SemaforoGameplay({
                     handleChooseColor(btn.color);
                   }}
                   disabled={chosenColor !== null}
-                  className={`min-h-[96px] p-4 rounded-3xl border-3 text-left transition-all flex flex-col justify-between shadow-sm ${
+                  className={`min-h-[96px] p-4 rounded-3xl border-2 text-left transition-all flex flex-col justify-between shadow-sm ${
                     chosenColor === null
                       ? btn.cls
                       : isTrue

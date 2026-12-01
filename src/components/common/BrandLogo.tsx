@@ -37,9 +37,9 @@ export default function BrandLogo({
       >
         <defs>
           <linearGradient id={gradId} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#10b981" />
-            <stop offset="50%" stopColor="#0284c7" />
-            <stop offset="100%" stopColor="#7c3aed" />
+            <stop offset="0%" stopColor="#0d9488" />
+            <stop offset="50%" stopColor="#2563eb" />
+            <stop offset="100%" stopColor="#6d28d9" />
           </linearGradient>
         </defs>
 
@@ -75,10 +75,10 @@ export default function BrandLogo({
       {showText && (
         <div className="leading-tight text-left">
           <span className="font-display font-black text-sm sm:text-base text-slate-900 block tracking-tight">
-            ODS 5 · Morelia
+            Equidad · Morelia
           </span>
           {!compact && (
-            <span className="text-[11px] font-bold text-slate-600 hidden sm:block">
+            <span className="text-[11px] font-semibold text-slate-500 hidden sm:block">
               Igualdad y Privacidad Segura
             </span>
           )}

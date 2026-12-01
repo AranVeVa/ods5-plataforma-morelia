@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Clock, Flame, RotateCcw, Sparkles, Timer } from "lucide-react";
 import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
+import BrandLogo from "@/components/common/BrandLogo";
 import { FEMALE_LEADERS, FemaleLeader, MEMORAMA_TUTORIAL } from "@/content/game3-memorama";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
@@ -282,21 +283,21 @@ function MemoramaGameplay({
   const secs = displayTime % 60;
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-amber-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-indigo-100 shadow-lg p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {statusMsg}
       </div>
       {/* HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 text-xs font-black">
+          <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-100 text-xs font-black">
             Parejas: {matchedCount}/{targetPairs}
           </span>
-          <span className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">
+          <span className="px-3 py-1.5 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-black">
             Intentos: {moves}
           </span>
-          <span className="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-black inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" />
+          <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-black inline-flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-amber-700" />
             {mins}:{secs < 10 ? "0" : ""}{secs}
           </span>
           {combo > 1 && (
@@ -314,11 +315,11 @@ function MemoramaGameplay({
             className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 ${
               timedMode
                 ? "bg-rose-600 text-white border-rose-700"
-                : "bg-slate-50 text-slate-700 border-slate-200"
+                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
             }`}
           >
             <Timer className="w-4 h-4" />
-            {timedMode ? "Contrarreloj ON" : "Contrarreloj OFF"}
+            {timedMode ? "Contrarreloj activo" : "Contrarreloj"}
           </button>
 
           <button
@@ -336,11 +337,11 @@ function MemoramaGameplay({
 
       {/* Cápsula biográfica al descubrir pareja */}
       {capsule && (
-        <div className="rounded-3xl border-2 border-purple-300 bg-gradient-to-r from-purple-50 to-pink-50 p-4 flex flex-col sm:flex-row items-center gap-4 animate-scaleUp">
+        <div className="rounded-3xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/60 p-4 flex flex-col sm:flex-row items-center gap-4 shadow-xs animate-scaleUp">
           <LeaderPortrait leaderId={capsule.id} />
           <div className="flex-1 space-y-1 text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-purple-600 text-white">
+              <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-indigo-600 text-white">
                 {capsule.area}
               </span>
               <span className="text-xs font-bold text-slate-500">{capsule.origin}</span>
@@ -349,8 +350,8 @@ function MemoramaGameplay({
               {capsule.name} — {capsule.role}
             </h3>
             <p className="text-xs sm:text-sm text-slate-700">{capsule.achievement}</p>
-            <p className="text-xs font-bold text-purple-900">
-              <Sparkles className="w-3.5 h-3.5 inline mr-1" />
+            <p className="text-xs font-bold text-indigo-900">
+              <Sparkles className="w-3.5 h-3.5 inline mr-1 text-indigo-600" />
               Dato curioso: {capsule.funFact}
             </p>
           </div>
@@ -380,20 +381,22 @@ function MemoramaGameplay({
                   revealed ? "rotate-y-180" : "rotate-y-0"
                 }`}
               >
-                {/* Reverso */}
-                <div className="absolute inset-0 backface-hidden rotate-y-0 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-600 via-indigo-600 to-fuchsia-600 text-white flex flex-col items-center justify-center shadow-md hover:shadow-lg p-1">
-                  <span className="text-2xl sm:text-3xl font-black">5</span>
-                  <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase opacity-90 mt-0.5 sm:mt-1">
+                {/* Reverso con emblema de la plataforma */}
+                <div className="absolute inset-0 backface-hidden rotate-y-0 rounded-2xl border-2 border-indigo-200/80 bg-gradient-to-br from-indigo-500 via-violet-500 to-sky-500 text-white flex flex-col items-center justify-center shadow-sm hover:shadow-md p-2 gap-1.5">
+                  <div className="rounded-2xl bg-white/18 p-1.5 border border-white/30 backdrop-blur-xs shadow-inner">
+                    <BrandLogo size={32} showText={false} />
+                  </div>
+                  <span className="text-[10px] sm:text-[11px] font-black tracking-widest uppercase text-white/95">
                     Pioneras
                   </span>
                 </div>
 
                 {/* Frente */}
                 <div
-                  className={`absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border-2 p-1.5 sm:p-2.5 flex flex-col items-center justify-between text-center shadow-md ${
+                  className={`absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border-2 p-1.5 sm:p-2.5 flex flex-col items-center justify-between text-center shadow-sm ${
                     card.isMatched
-                      ? "bg-emerald-50 border-emerald-400"
-                      : "bg-white border-purple-300"
+                      ? "bg-emerald-50/70 border-emerald-300"
+                      : "bg-white border-indigo-200"
                   }`}
                 >
                   <LeaderPortrait leaderId={card.leaderId} />
@@ -401,7 +404,7 @@ function MemoramaGameplay({
                     <p className="text-[10px] sm:text-xs font-black text-slate-900 leading-tight line-clamp-2">
                       {card.leader.name}
                     </p>
-                    <p className="hidden xs:block text-[9px] sm:text-[10px] font-bold text-purple-700 mt-0.5 truncate">
+                    <p className="hidden xs:block text-[9px] sm:text-[10px] font-bold text-indigo-700 mt-0.5 truncate">
                       {card.leader.area}
                     </p>
                   </div>

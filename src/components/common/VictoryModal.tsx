@@ -54,11 +54,11 @@ export default function VictoryModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="victory-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/55 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border-4 border-amber-300 max-w-lg w-full overflow-hidden text-center animate-scaleUp">
+      <div className="bg-white rounded-3xl shadow-2xl border-2 border-amber-200 max-w-lg w-full overflow-hidden text-center animate-scaleUp">
         {/* Banner with Trophy */}
-        <div className="bg-gradient-to-b from-amber-400 via-orange-400 to-amber-500 text-white p-6 relative overflow-hidden">
+        <div className="bg-gradient-to-b from-amber-400 to-orange-500 text-white p-6 relative overflow-hidden">
           <div className="absolute inset-0 bg-white/10 opacity-40 pattern-dots" />
           <div className="relative z-10 flex flex-col items-center">
             <div className="w-16 h-16 rounded-full bg-white text-amber-500 flex items-center justify-center shadow-xl animate-bounce mb-2">

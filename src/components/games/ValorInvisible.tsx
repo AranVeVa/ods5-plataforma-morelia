@@ -29,15 +29,16 @@ function CareDonutChart({ femalePct, malePct }: { femalePct: number; malePct: nu
 
   return (
     <svg viewBox="0 0 150 150" className="w-36 h-36 mx-auto" role="img" aria-label={`Mujeres ${femalePct}%, Hombres ${malePct}%`}>
-      <circle cx="75" cy="75" r={radius} fill="none" stroke="#dbeafe" strokeWidth="22" />
+      <circle cx="75" cy="75" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="20" />
       <circle
         cx="75"
         cy="75"
         r={radius}
         fill="none"
-        stroke="#ec4899"
-        strokeWidth="22"
+        stroke="#fb7185"
+        strokeWidth="20"
         strokeDasharray={`${femaleDash} ${circumference}`}
+        strokeLinecap="round"
         transform="rotate(-90 75 75)"
         style={{ transition: "stroke-dasharray 0.5s ease-out" }}
       />
@@ -225,22 +226,22 @@ function ValorGameplay({
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-teal-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
-      {/* Encabezado sin citas académicas visuales */}
-      <div className="rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-blue-900 text-white p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div className="bg-white rounded-4xl border border-teal-200/80 shadow-lg p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
+      {/* Encabezado editorial con paleta suave y legible */}
+      <div className="rounded-3xl bg-gradient-to-br from-teal-50/90 via-white to-sky-50/80 border border-teal-200/90 text-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
         <div className="space-y-1">
-          <span className="text-[11px] font-black uppercase tracking-wider text-teal-300">
+          <span className="inline-block text-[11px] font-black uppercase tracking-wider text-teal-800 bg-teal-100/80 px-2.5 py-0.5 rounded-full border border-teal-200">
             Economía del Cuidado y Uso del Tiempo
           </span>
-          <p className="text-sm sm:text-base font-bold">
+          <p className="text-sm sm:text-base font-bold text-slate-800 leading-relaxed pt-0.5">
             El trabajo doméstico y de cuidados no remunerado representa el{" "}
-            <strong className="text-amber-300">{INEGI_CARE_GDP_PCT}% del PIB nacional</strong>, y más del{" "}
-            <strong className="text-pink-300">{INEGI_FEMALE_SHARE_PCT}%</strong> recae en mujeres.
+            <strong className="text-teal-800">{INEGI_CARE_GDP_PCT}% del PIB nacional</strong>, y más del{" "}
+            <strong className="text-rose-700">{INEGI_FEMALE_SHARE_PCT}%</strong> recae en mujeres.
           </p>
         </div>
-        <div className="text-center bg-white/10 px-4 py-2 rounded-2xl border border-white/20 shrink-0">
-          <span className="text-2xl font-black text-amber-300 block">{INEGI_CARE_GDP_PCT}% PIB</span>
-          <span className="text-[10px] text-slate-200">Impacto Nacional</span>
+        <div className="text-center bg-white px-4 py-2.5 rounded-2xl border border-teal-200 shadow-xs shrink-0">
+          <span className="text-2xl font-black text-teal-800 block">{INEGI_CARE_GDP_PCT}% PIB</span>
+          <span className="text-[11px] font-bold text-slate-500">Impacto Nacional</span>
         </div>
       </div>
 
@@ -250,13 +251,13 @@ function ValorGameplay({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
               <Users className="w-4 h-4 text-teal-600" />
-              Familia ({members.length}/5 integrantes) · Empleo, Estudio y Hogar:
+              Integrantes ({members.length} de 5) · Empleo, Estudio y Hogar
             </h3>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {members.length < 5 && (
                 <button
                   onClick={handleAddMember}
-                  className="min-h-[36px] px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200 inline-flex items-center gap-1"
+                  className="min-h-[38px] px-3 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200 inline-flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> Agregar integrante
                 </button>
@@ -266,9 +267,9 @@ function ValorGameplay({
                   playClick();
                   setMembers(DEFAULT_CARE_FAMILY.slice(0, members.length).map((m) => ({ ...m })));
                 }}
-                className="min-h-[36px] px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 inline-flex items-center gap-1"
               >
-                <RotateCcw className="w-3.5 h-3.5" /> Reset
+                <RotateCcw className="w-3.5 h-3.5" /> Reiniciar
               </button>
             </div>
           </div>
@@ -281,7 +282,7 @@ function ValorGameplay({
             const freeHours = Math.max(0, 112 - totalOccupied);
 
             return (
-              <div key={m.id} className="p-4 rounded-3xl border-2 border-slate-200 bg-slate-50/70 space-y-3 shadow-2xs">
+              <div key={m.id} className="p-4 rounded-3xl border border-slate-200/90 bg-slate-50/50 space-y-3 shadow-2xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span className="text-3xl">{m.avatar}</span>
@@ -292,13 +293,13 @@ function ValorGameplay({
                   </div>
                   <div className="flex items-center gap-2">
                     <span
-                      className={`px-2.5 py-1 rounded-xl text-xs font-black ${
+                      className={`px-2.5 py-1 rounded-xl text-xs font-black border ${
                         m.gender === "female"
-                          ? "bg-pink-100 text-pink-900"
-                          : "bg-blue-100 text-blue-900"
+                          ? "bg-rose-50 text-rose-900 border-rose-200"
+                          : "bg-sky-50 text-sky-900 border-sky-200"
                       }`}
                     >
-                      Hogar: {careTotal}h | Total ocupado: {totalOccupied}h
+                      Hogar: {careTotal}h · Total ocupado: {totalOccupied}h
                     </span>
                     {members.length > 2 && (
                       <button

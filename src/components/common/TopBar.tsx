@@ -108,15 +108,15 @@ export default function TopBar({
 
   return (
     <>
-      {/* Banda superior Privacy by Design */}
-      <div className="bg-slate-950 text-slate-100 px-3 py-1 text-[10px] sm:text-[11px] border-b border-slate-800">
+      {/* Banda superior de privacidad local */}
+      <div className="bg-slate-50/95 text-slate-700 px-3 py-1.5 text-[10px] sm:text-[11px] border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-400 truncate">
+          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 truncate">
             <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-            <span>Privacy by Design · Guardado 100% local en tu dispositivo</span>
+            <span>Privacidad por diseño · Guardado 100% local en tu dispositivo</span>
           </span>
-          <span className="hidden sm:inline text-slate-300 font-medium shrink-0">
-            Plataforma Educativa ODS 5 · Morelia, Michoacán
+          <span className="hidden sm:inline text-slate-500 font-semibold shrink-0">
+            Plataforma Educativa por la Igualdad · Morelia, Michoacán
           </span>
         </div>
       </div>
@@ -272,7 +272,7 @@ export default function TopBar({
                   className="fixed inset-x-3 top-20 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-64 bg-white rounded-2xl shadow-2xl border-2 border-slate-200 p-3 space-y-2 z-50 animate-scaleUp"
                 >
                   <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 px-1">
-                    Accesibilidad WCAG 2.1
+                    Accesibilidad universal
                   </p>
                   <button
                     type="button"
@@ -285,14 +285,16 @@ export default function TopBar({
                     }}
                     className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between border transition-colors ${
                       voiceNarration
-                        ? "bg-indigo-600 border-indigo-700 text-white"
+                        ? "bg-indigo-600 border-indigo-600 text-white"
                         : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <Volume2 className="w-4 h-4" /> Narración por voz
                     </span>
-                    <span>{voiceNarration ? "ON" : "OFF"}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-black ${voiceNarration ? "bg-white/20 text-white" : "bg-slate-200/80 text-slate-600"}`}>
+                      {voiceNarration ? "Activo" : "Inactivo"}
+                    </span>
                   </button>
 
                   <button
@@ -305,14 +307,16 @@ export default function TopBar({
                     }}
                     className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between border transition-colors ${
                       largeText
-                        ? "bg-indigo-50 border-indigo-400 text-indigo-900"
+                        ? "bg-indigo-50 border-indigo-300 text-indigo-900"
                         : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <Type className="w-4 h-4" /> Texto grande
                     </span>
-                    <span>{largeText ? "ON" : "OFF"}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-black ${largeText ? "bg-indigo-600 text-white" : "bg-slate-200/80 text-slate-600"}`}>
+                      {largeText ? "Activo" : "Inactivo"}
+                    </span>
                   </button>
 
                   <button
@@ -325,14 +329,16 @@ export default function TopBar({
                     }}
                     className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between border transition-colors ${
                       highContrast
-                        ? "bg-slate-900 border-slate-900 text-yellow-300"
+                        ? "bg-slate-800 border-slate-800 text-amber-200"
                         : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <Contrast className="w-4 h-4" /> Alto contraste
                     </span>
-                    <span>{highContrast ? "ON" : "OFF"}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-black ${highContrast ? "bg-amber-300 text-slate-900" : "bg-slate-200/80 text-slate-600"}`}>
+                      {highContrast ? "Activo" : "Inactivo"}
+                    </span>
                   </button>
 
                   <button
@@ -345,14 +351,16 @@ export default function TopBar({
                     }}
                     className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between border transition-colors ${
                       reducedMotion
-                        ? "bg-emerald-50 border-emerald-400 text-emerald-900"
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-900"
                         : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       <Sparkles className="w-4 h-4" /> Reducir movimiento
                     </span>
-                    <span>{reducedMotion ? "ON" : "OFF"}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-black ${reducedMotion ? "bg-emerald-600 text-white" : "bg-slate-200/80 text-slate-600"}`}>
+                      {reducedMotion ? "Activo" : "Inactivo"}
+                    </span>
                   </button>
                 </div>
               )}
@@ -381,7 +389,7 @@ export default function TopBar({
                 playClick();
                 setIsHelpOpen(true);
               }}
-              className="min-h-[38px] sm:min-h-[44px] px-1.5 xs:px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] xs:text-[11px] sm:text-xs font-black shadow-sm border-b-4 border-rose-800 active:border-b-0 active:translate-y-0.5 inline-flex items-center gap-1 sm:gap-1.5 transition-all shrink-0"
+              className="min-h-[38px] sm:min-h-[44px] px-1.5 xs:px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] xs:text-[11px] sm:text-xs font-black shadow-sm border-b-2 border-rose-800/80 active:border-b-0 active:translate-y-0.5 inline-flex items-center gap-1 sm:gap-1.5 transition-all shrink-0"
               aria-label="Necesito ayuda: abrir directorio de apoyo en Morelia y México"
             >
               <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />

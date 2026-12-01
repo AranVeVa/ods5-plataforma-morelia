@@ -86,25 +86,25 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
       role="dialog"
       aria-modal="true"
       aria-labelledby="album-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/55 backdrop-blur-sm animate-fadeIn"
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="bg-white rounded-3xl shadow-2xl border-2 border-amber-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp outline-none"
+        className="bg-white rounded-3xl shadow-2xl border border-amber-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp outline-none"
       >
         {/* Encabezado */}
-        <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
-              <Trophy className="w-6 h-6 sm:w-7 sm:h-7 text-yellow-200" />
+              <Trophy className="w-6 h-6 sm:w-7 sm:h-7 text-amber-100" />
             </div>
             <div className="min-w-0">
               <h2 id="album-modal-title" className="text-lg sm:text-2xl font-black truncate">
                 Álbum de Logros y Estrellas
               </h2>
               <p className="text-xs text-amber-50 font-medium">
-                Guardado automático 100% local en este dispositivo (Privacy by Design).
+                Guardado automático 100% local en este dispositivo (Privacidad por diseño).
               </p>
             </div>
           </div>
@@ -123,11 +123,11 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
         {/* Contenido */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6">
           {/* Progreso Global */}
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div className="bg-gradient-to-br from-amber-50/70 to-orange-50/50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
             <Mascot expression={totalStars > 0 ? "celebrating" : "encouraging"} size={84} />
             <div className="flex-1 w-full space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-black text-slate-900">
-                <span>Progreso de la Aventura ODS 5</span>
+                <span>Progreso en tu Aventura</span>
                 <span className="text-amber-700">
                   {totalStars} / {maxStars} ⭐ ({percent}%)
                 </span>

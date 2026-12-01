@@ -31,15 +31,15 @@ export default function EmergencyHelpModal({ isOpen, onClose }: EmergencyHelpMod
       role="dialog"
       aria-modal="true"
       aria-labelledby="emergency-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/55 backdrop-blur-sm animate-fadeIn"
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="bg-white rounded-3xl shadow-2xl border-2 border-rose-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp outline-none"
+        className="bg-white rounded-3xl shadow-2xl border border-rose-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp outline-none"
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 text-white p-5 sm:p-6 flex items-start justify-between gap-3">
+        <div className="bg-gradient-to-r from-rose-600 to-rose-700 text-white p-5 sm:p-6 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
               <ShieldAlert className="w-6 h-6" />
