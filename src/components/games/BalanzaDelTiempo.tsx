@@ -101,27 +101,29 @@ function BalanzaGameplay({
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-5 sm:p-8 space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       {/* Selector de Rol: Hijos vs Padres */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-black uppercase text-slate-500 flex items-center gap-1">
             <Users2 className="w-4 h-4 text-blue-600" /> Elige a quiénes equilibrar:
           </span>
           <div className="flex flex-wrap rounded-2xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold gap-1">
             <button
+              type="button"
               onClick={() => handleSwitchMode("hijos")}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl transition-all ${
+              className={`min-h-[40px] px-3 py-1.5 rounded-xl transition-all ${
                 mode === "hijos"
                   ? "bg-white text-blue-700 shadow-sm font-black"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              👧🏽👦🏽 Hijos (Hermana y Hermano)
+              👧🏽👦🏽 Hijos (Sofía y Mateo)
             </button>
             <button
+              type="button"
               onClick={() => handleSwitchMode("padres")}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl transition-all ${
+              className={`min-h-[40px] px-3 py-1.5 rounded-xl transition-all ${
                 mode === "padres"
                   ? "bg-white text-blue-700 shadow-sm font-black"
                   : "text-slate-600 hover:text-slate-900"
@@ -133,12 +135,19 @@ function BalanzaGameplay({
         </div>
 
         <button
+          type="button"
           onClick={handleReset}
           className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5"
         >
           <RotateCcw className="w-4 h-4" /> Reiniciar ({moves} movs)
         </button>
       </div>
+
+      {difficulty === "reto" && triggeredEvents.length === 0 && (
+        <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950">
+          Reto de Nivel 3: Activa al menos 1 <strong>evento sorpresa</strong> abajo para resolver imprevistos y conseguir las 3 estrellas.
+        </div>
+      )}
 
       {/* Indicadores duales: Hogar Y Descanso */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -184,61 +193,69 @@ function BalanzaGameplay({
       </div>
 
       {/* BALANZA ANIMADA SVG */}
-      <div className="bg-gradient-to-b from-sky-50 to-slate-50 rounded-3xl p-5 border-2 border-sky-100 flex flex-col items-center gap-3">
-        <div className="w-full max-w-md">
-          <svg viewBox="0 0 360 155" className="w-full h-36 overflow-visible" aria-hidden="true">
+      <div className="bg-gradient-to-b from-sky-50 to-slate-50 rounded-3xl p-4 sm:p-5 border-2 border-sky-100 flex flex-col items-center gap-3">
+        <div className="w-full max-w-lg">
+          <svg viewBox="0 0 420 170" className="w-full h-36 sm:h-40" aria-hidden="true">
             {/* Base */}
-            <rect x="120" y="136" width="120" height="12" rx="6" fill="#0369a1" />
-            <rect x="172" y="42" width="16" height="96" rx="6" fill="#0284c7" />
+            <rect x="150" y="150" width="120" height="12" rx="6" fill="#0369a1" />
+            <rect x="202" y="46" width="16" height="106" rx="6" fill="#0284c7" />
 
             {/* Barra inclinable con física suave CSS */}
             <g
               style={{
-                transformOrigin: "180px 44px",
+                transformOrigin: "210px 48px",
                 transform: `rotate(${evalResult.rotationDeg}deg)`,
                 transition: "transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)",
               }}
             >
-              <line x1="45" y1="44" x2="315" y2="44" stroke="#f59e0b" strokeWidth="9" strokeLinecap="round" />
+              <line x1="65" y1="48" x2="355" y2="48" stroke="#f59e0b" strokeWidth="9" strokeLinecap="round" />
 
               {/* Platillo izquierdo */}
-              <line x1="55" y1="44" x2="35" y2="95" stroke="#64748b" strokeWidth="2.5" />
-              <line x1="55" y1="44" x2="75" y2="95" stroke="#64748b" strokeWidth="2.5" />
-              <path d="M 22 95 Q 55 114 88 95 Z" fill={evalResult.isBalanced ? "#22c55e" : "#f43f5e"} />
-              <text x="55" y="90" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#0f172a">
-                {evalResult.leftChoreHours}h hogar · {evalResult.leftFreeHours}h juego
+              <line x1="75" y1="48" x2="48" y2="102" stroke="#64748b" strokeWidth="2.5" />
+              <line x1="75" y1="48" x2="102" y2="102" stroke="#64748b" strokeWidth="2.5" />
+              <path d="M 32 102 Q 75 124 118 102 Z" fill={evalResult.isBalanced ? "#22c55e" : "#f43f5e"} />
+              <text x="75" y="83" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#0f172a">
+                {evalResult.leftChoreHours}h hogar
+              </text>
+              <text x="75" y="96" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#047857">
+                {evalResult.leftFreeHours}h juego
               </text>
 
               {/* Platillo derecho */}
-              <line x1="305" y1="44" x2="285" y2="95" stroke="#64748b" strokeWidth="2.5" />
-              <line x1="305" y1="44" x2="325" y2="95" stroke="#64748b" strokeWidth="2.5" />
-              <path d="M 272 95 Q 305 114 338 95 Z" fill={evalResult.isBalanced ? "#22c55e" : "#3b82f6"} />
-              <text x="305" y="90" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#0f172a">
-                {evalResult.rightChoreHours}h hogar · {evalResult.rightFreeHours}h juego
+              <line x1="345" y1="48" x2="318" y2="102" stroke="#64748b" strokeWidth="2.5" />
+              <line x1="345" y1="48" x2="372" y2="102" stroke="#64748b" strokeWidth="2.5" />
+              <path d="M 302 102 Q 345 124 388 102 Z" fill={evalResult.isBalanced ? "#22c55e" : "#3b82f6"} />
+              <text x="345" y="83" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#0f172a">
+                {evalResult.rightChoreHours}h hogar
+              </text>
+              <text x="345" y="96" textAnchor="middle" fontSize="10.5" fontWeight="bold" fill="#047857">
+                {evalResult.rightFreeHours}h juego
               </text>
             </g>
 
             {/* Pivote central */}
-            <circle cx="180" cy="44" r="10" fill="#fbbf24" stroke="#b45309" strokeWidth="2.5" />
+            <circle cx="210" cy="48" r="10" fill="#fbbf24" stroke="#b45309" strokeWidth="2.5" />
           </svg>
         </div>
 
         {/* Mensaje de retroalimentación formativa */}
         <div
-          className={`w-full rounded-2xl p-3.5 border-2 flex items-center gap-3 ${
+          className={`w-full rounded-2xl p-3.5 border-2 flex flex-col sm:flex-row items-start sm:items-center gap-3 ${
             evalResult.isBalanced
               ? "bg-emerald-50 border-emerald-400 text-emerald-950"
               : "bg-white border-amber-300 text-slate-800"
           }`}
         >
-          {evalResult.isBalanced ? (
-            <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0" />
-          )}
-          <p className="text-xs sm:text-sm font-bold flex-1">{evalResult.feedbackMessage}</p>
+          <div className="flex items-start sm:items-center gap-2.5 flex-1">
+            {evalResult.isBalanced ? (
+              <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+            ) : (
+              <AlertCircle className="w-6 h-6 text-amber-600 shrink-0" />
+            )}
+            <p className="text-xs sm:text-sm font-bold flex-1">{evalResult.feedbackMessage}</p>
+          </div>
           {evalResult.isBalanced && (
-            <Button3D variant="success" size="sm" onClick={handleCompleteMission}>
+            <Button3D variant="success" size="sm" onClick={handleCompleteMission} className="w-full sm:w-auto">
               ¡Validar Equilibrio! ⭐
             </Button3D>
           )}
@@ -298,7 +315,7 @@ function BalanzaGameplay({
             </div>
           </div>
 
-          <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+          <div className="space-y-2 md:max-h-[380px] md:overflow-y-auto md:pr-1">
             {leftTasks.map((task) => (
               <div
                 key={task.id}
@@ -307,7 +324,7 @@ function BalanzaGameplay({
                   setDraggedId(task.id);
                   e.dataTransfer.setData("text/plain", task.id);
                 }}
-                className={`p-3 rounded-2xl bg-white border shadow-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing hover:border-blue-400 ${
+                className={`p-3 rounded-2xl bg-white border shadow-xs flex items-center justify-between gap-2 md:cursor-grab md:active:cursor-grabbing hover:border-blue-400 ${
                   task.category === "descanso"
                     ? "border-emerald-200 bg-emerald-50/30"
                     : "border-slate-200"
@@ -316,7 +333,7 @@ function BalanzaGameplay({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-xl shrink-0">{task.icon}</span>
                   <div className="min-w-0">
-                    <p className="text-xs font-black text-slate-900 truncate">{task.name}</p>
+                    <p className="text-xs font-black text-slate-900 leading-snug">{task.name}</p>
                     <p className="text-[11px] text-slate-500">
                       {task.hours}h ·{" "}
                       <span className={`uppercase font-bold ${task.category === "descanso" ? "text-emerald-700" : "text-slate-600"}`}>
@@ -326,11 +343,12 @@ function BalanzaGameplay({
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => moveTask(task.id, "right")}
-                  className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-black shrink-0 inline-flex items-center gap-1 border border-blue-200"
+                  className="min-h-[42px] px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-black shrink-0 inline-flex items-center gap-1 border border-blue-200"
                   aria-label={`Mover ${task.name} a ${profile.rightName}`}
                 >
-                  <span>Mover</span>
+                  <span>Pasar</span>
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -363,7 +381,7 @@ function BalanzaGameplay({
             </div>
           </div>
 
-          <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+          <div className="space-y-2 md:max-h-[380px] md:overflow-y-auto md:pr-1">
             {rightTasks.map((task) => (
               <div
                 key={task.id}
@@ -372,23 +390,24 @@ function BalanzaGameplay({
                   setDraggedId(task.id);
                   e.dataTransfer.setData("text/plain", task.id);
                 }}
-                className={`p-3 rounded-2xl bg-white border shadow-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing hover:border-rose-400 ${
+                className={`p-3 rounded-2xl bg-white border shadow-xs flex items-center justify-between gap-2 md:cursor-grab md:active:cursor-grabbing hover:border-rose-400 ${
                   task.category === "descanso"
                     ? "border-emerald-200 bg-emerald-50/30"
                     : "border-slate-200"
                 }`}
               >
                 <button
+                  type="button"
                   onClick={() => moveTask(task.id, "left")}
-                  className="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-black shrink-0 inline-flex items-center gap-1 border border-rose-200"
+                  className="min-h-[42px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-black shrink-0 inline-flex items-center gap-1 border border-rose-200"
                   aria-label={`Mover ${task.name} a ${profile.leftName}`}
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span>Mover</span>
+                  <span>Pasar</span>
                 </button>
                 <div className="flex items-center gap-2.5 min-w-0 text-right">
                   <div className="min-w-0">
-                    <p className="text-xs font-black text-slate-900 truncate">{task.name}</p>
+                    <p className="text-xs font-black text-slate-900 leading-snug">{task.name}</p>
                     <p className="text-[11px] text-slate-500">
                       {task.hours}h ·{" "}
                       <span className={`uppercase font-bold ${task.category === "descanso" ? "text-emerald-700" : "text-slate-600"}`}>

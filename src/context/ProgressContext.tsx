@@ -4,33 +4,33 @@ import React, {
   useContext,
   useState,
   useCallback,
-  ReactNode,
+  useEffect,
   useMemo,
+  useRef,
+  ReactNode,
 } from "react";
+import {
+  AgeSelection,
+  GameId,
+  GameProgress,
+  LevelKey,
+  PROGRESS_STORAGE_KEY,
+  StoredProgressPayload,
+  clearProgressFromStorage,
+  createDefaultProgress,
+  loadProgressFromStorage,
+  mergeGameProgress,
+  sanitizeStoredPayload,
+  saveProgressToStorage,
+} from "@/utils/storage";
 
-export type GameId =
-  | "semaforo"
-  | "balanza"
-  | "memorama"
-  | "muro"
-  | "escudo"
-  | "valor"
-  | "salario"
-  | "circulo";
-
-export type LevelKey = "infantil" | "intermedio" | "juvenil";
+export type { GameId, LevelKey, GameProgress, AgeSelection };
 
 export const GAMES_BY_LEVEL: Record<LevelKey, GameId[]> = {
   infantil: ["semaforo", "balanza", "memorama"],
   intermedio: ["muro", "escudo", "valor"],
   juvenil: ["salario", "circulo"],
 };
-
-export interface GameProgress {
-  stars: 0 | 1 | 2 | 3;
-  completedAt?: number;
-  badge?: string;
-}
 
 export interface Badge {
   id: string;
@@ -63,86 +63,188 @@ export interface GroupProgressSummary {
 interface ProgressContextValue {
   progress: Record<GameId, GameProgress>;
   badges: Badge[];
-  selectedAgeGroup: LevelKey | "todos" | null;
-  setSelectedAgeGroup: (age: LevelKey | "todos" | null) => void;
+  selectedAgeGroup: AgeSelection;
+  hasSeenIntro: boolean;
+  isHydrated: boolean;
+  storageAvailable: boolean;
+  lastSavedAt: number | null;
+  setSelectedAgeGroup: (age: AgeSelection) => void;
   setGameProgress: (gameId: GameId, stars: 0 | 1 | 2 | 3) => void;
+  markIntroSeen: () => void;
+  reopenIntro: () => void;
   getTotalStars: () => number;
   getCompletedGames: () => number;
-  getGroupProgress: (group?: LevelKey | "todos" | null) => GroupProgressSummary;
-  saveToDevice: () => void;
+  getGroupProgress: (group?: AgeSelection) => GroupProgressSummary;
+  saveToDevice: () => boolean;
   clearProgress: () => void;
   hasSavedData: boolean;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-const DEFAULT_PROGRESS: Record<GameId, GameProgress> = {
-  semaforo: { stars: 0 },
-  balanza: { stars: 0 },
-  memorama: { stars: 0 },
-  muro: { stars: 0 },
-  escudo: { stars: 0 },
-  valor: { stars: 0 },
-  salario: { stars: 0 },
-  circulo: { stars: 0 },
-};
+function mergeBadgesWithStored(stored: Array<{ id: string; earnedAt?: number }>): Badge[] {
+  return BADGES.map((b) => {
+    const match = stored.find((pb) => pb.id === b.id);
+    return match?.earnedAt ? { ...b, earnedAt: match.earnedAt } : { ...b };
+  });
+}
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = useState<Record<GameId, GameProgress>>(() => ({
-    ...DEFAULT_PROGRESS,
-  }));
+  const [progress, setProgress] = useState<Record<GameId, GameProgress>>(() =>
+    createDefaultProgress()
+  );
   const [badges, setBadges] = useState<Badge[]>(() => BADGES.map((b) => ({ ...b })));
-  const [selectedAgeGroup, setSelectedAgeGroupState] = useState<LevelKey | "todos" | null>(null);
+  const [selectedAgeGroup, setSelectedAgeGroupState] = useState<AgeSelection>(null);
+  const [hasSeenIntro, setHasSeenIntro] = useState<boolean>(false);
   const [hasSavedData, setHasSavedData] = useState<boolean>(false);
+  const [isHydrated, setIsHydrated] = useState<boolean>(false);
+  const [storageAvailable, setStorageAvailable] = useState<boolean>(true);
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
 
-  // Cargar progreso solo si el usuario eligió explícitamente guardarlo antes
-  React.useEffect(() => {
+  // Evita sobrescribir localStorage antes de hidratar o inmediatamente tras eliminar progreso
+  const skipNextAutoSaveRef = useRef<boolean>(false);
+  const latestPayloadRef = useRef<StoredProgressPayload | null>(null);
+
+  // Cargar progreso local al montar (compatible con SSR y static export)
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const id = window.setTimeout(() => {
-      try {
-        const raw = localStorage.getItem("ods5-progress");
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as {
-          progress?: Record<GameId, GameProgress>;
-          badges?: Array<{ id: string; earnedAt?: number }>;
-          selectedAgeGroup?: LevelKey | "todos" | null;
-        };
-        if (parsed.progress) {
-          setProgress({ ...DEFAULT_PROGRESS, ...parsed.progress });
-        }
-        if (parsed.badges) {
-          setBadges(
-            BADGES.map((b) => {
-              const match = parsed.badges?.find((pb) => pb.id === b.id);
-              return match?.earnedAt ? { ...b, earnedAt: match.earnedAt } : { ...b };
-            })
-          );
-        }
-        if (parsed.selectedAgeGroup) {
-          setSelectedAgeGroupState(parsed.selectedAgeGroup);
-        }
+      const { payload, storageAvailable: available } = loadProgressFromStorage();
+      setStorageAvailable(available);
+
+      if (payload) {
+        setProgress(payload.progress);
+        setBadges(mergeBadgesWithStored(payload.badges));
+        setSelectedAgeGroupState(payload.selectedAgeGroup);
+        setHasSeenIntro(payload.hasSeenIntro);
         setHasSavedData(true);
-      } catch {
-        // Ignorar datos corruptos
+        setLastSavedAt(payload.savedAt);
       }
+
+      setIsHydrated(true);
     }, 0);
+
     return () => window.clearTimeout(id);
   }, []);
 
-  const setSelectedAgeGroup = useCallback((group: LevelKey | "todos" | null) => {
+  // Sincronización entre pestañas en navegador móvil o escritorio
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key !== PROGRESS_STORAGE_KEY) return;
+      if (!e.newValue) {
+        skipNextAutoSaveRef.current = true;
+        setProgress(createDefaultProgress());
+        setBadges(BADGES.map((b) => ({ ...b })));
+        setSelectedAgeGroupState(null);
+        setHasSavedData(false);
+        setLastSavedAt(null);
+        return;
+      }
+
+      try {
+        const parsed = sanitizeStoredPayload(JSON.parse(e.newValue));
+        setProgress(parsed.progress);
+        setBadges(mergeBadgesWithStored(parsed.badges));
+        setSelectedAgeGroupState(parsed.selectedAgeGroup);
+        setHasSeenIntro(parsed.hasSeenIntro);
+        setHasSavedData(true);
+        setLastSavedAt(parsed.savedAt);
+      } catch {
+        // Ignorar datos externos inválidos
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
+  // Guardado automático y continuo en el dispositivo cada vez que cambia el estado tras hidratar
+  useEffect(() => {
+    if (!isHydrated) return;
+
+    if (skipNextAutoSaveRef.current) {
+      skipNextAutoSaveRef.current = false;
+      latestPayloadRef.current = null;
+      return;
+    }
+
+    const hasAnyStars = Object.values(progress).some((p) => p.stars > 0);
+    const shouldPersist = hasAnyStars || selectedAgeGroup !== null || hasSeenIntro;
+    if (!shouldPersist) return;
+
+    const now = Date.now();
+    const payload: StoredProgressPayload = {
+      version: 2,
+      progress,
+      badges: badges
+        .filter((b) => typeof b.earnedAt === "number")
+        .map((b) => ({ id: b.id, earnedAt: b.earnedAt })),
+      selectedAgeGroup,
+      hasSeenIntro,
+      savedAt: now,
+    };
+
+    latestPayloadRef.current = payload;
+    const saved = saveProgressToStorage(payload);
+    if (saved) {
+      const timer = window.setTimeout(() => {
+        setHasSavedData(true);
+        setLastSavedAt(now);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    } else {
+      const timer = window.setTimeout(() => {
+        setStorageAvailable(false);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isHydrated, progress, badges, selectedAgeGroup, hasSeenIntro]);
+
+  // Respaldo defensivo al ocultar o suspender la pestaña en navegadores móviles (iOS/Android)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const flushOnBackground = () => {
+      if (latestPayloadRef.current && !skipNextAutoSaveRef.current) {
+        saveProgressToStorage(latestPayloadRef.current);
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") flushOnBackground();
+    };
+    window.addEventListener("pagehide", flushOnBackground);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flushOnBackground);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
+  const setSelectedAgeGroup = useCallback((group: AgeSelection) => {
+    skipNextAutoSaveRef.current = false;
     setSelectedAgeGroupState(group);
   }, []);
 
+  const markIntroSeen = useCallback(() => {
+    skipNextAutoSaveRef.current = false;
+    setHasSeenIntro(true);
+  }, []);
+
+  const reopenIntro = useCallback(() => {
+    skipNextAutoSaveRef.current = true;
+    setHasSeenIntro(false);
+  }, []);
+
   const setGameProgress = useCallback((gameId: GameId, stars: 0 | 1 | 2 | 3) => {
-    setProgress((prev) => ({
-      ...prev,
-      [gameId]: { stars, completedAt: Date.now() },
-    }));
+    skipNextAutoSaveRef.current = false;
+    const now = Date.now();
+
+    setProgress((prev) => mergeGameProgress(prev, gameId, stars, now));
 
     if (stars >= 1) {
       setBadges((prev) =>
         prev.map((b) =>
-          b.gameId === gameId && !b.earnedAt ? { ...b, earnedAt: Date.now() } : b
+          b.gameId === gameId && !b.earnedAt ? { ...b, earnedAt: now } : b
         )
       );
     }
@@ -157,12 +259,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   }, [progress]);
 
   const getGroupProgress = useCallback(
-    (group?: LevelKey | "todos" | null): GroupProgressSummary => {
+    (group?: AgeSelection): GroupProgressSummary => {
       const activeGroup = group ?? selectedAgeGroup;
       let targetIds: GameId[] = [];
 
       if (!activeGroup || activeGroup === "todos") {
-        targetIds = Object.keys(DEFAULT_PROGRESS) as GameId[];
+        targetIds = Object.keys(createDefaultProgress()) as GameId[];
       } else {
         targetIds = GAMES_BY_LEVEL[activeGroup] || [];
       }
@@ -195,30 +297,38 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [progress, selectedAgeGroup]
   );
 
-  const saveToDevice = useCallback(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const data = {
-        progress,
-        badges: badges.map((b) => ({ id: b.id, earnedAt: b.earnedAt })),
-        selectedAgeGroup,
-        savedAt: Date.now(),
-      };
-      localStorage.setItem("ods5-progress", JSON.stringify(data));
+  const saveToDevice = useCallback((): boolean => {
+    const now = Date.now();
+    const payload: StoredProgressPayload = {
+      version: 2,
+      progress,
+      badges: badges
+        .filter((b) => typeof b.earnedAt === "number")
+        .map((b) => ({ id: b.id, earnedAt: b.earnedAt })),
+      selectedAgeGroup,
+      hasSeenIntro,
+      savedAt: now,
+    };
+    const ok = saveProgressToStorage(payload);
+    if (ok) {
       setHasSavedData(true);
-    } catch {
-      // localStorage no disponible
+      setLastSavedAt(now);
+      setStorageAvailable(true);
+    } else {
+      setStorageAvailable(false);
     }
-  }, [progress, badges, selectedAgeGroup]);
+    return ok;
+  }, [progress, badges, selectedAgeGroup, hasSeenIntro]);
 
   const clearProgress = useCallback(() => {
-    setProgress({ ...DEFAULT_PROGRESS });
+    skipNextAutoSaveRef.current = true;
+    latestPayloadRef.current = null;
+    clearProgressFromStorage();
+    setProgress(createDefaultProgress());
     setBadges(BADGES.map((b) => ({ ...b })));
     setSelectedAgeGroupState(null);
     setHasSavedData(false);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("ods5-progress");
-    }
+    setLastSavedAt(null);
   }, []);
 
   const value = useMemo<ProgressContextValue>(
@@ -226,8 +336,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       progress,
       badges,
       selectedAgeGroup,
+      hasSeenIntro,
+      isHydrated,
+      storageAvailable,
+      lastSavedAt,
       setSelectedAgeGroup,
       setGameProgress,
+      markIntroSeen,
+      reopenIntro,
       getTotalStars,
       getCompletedGames,
       getGroupProgress,
@@ -239,8 +355,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       progress,
       badges,
       selectedAgeGroup,
+      hasSeenIntro,
+      isHydrated,
+      storageAvailable,
+      lastSavedAt,
       setSelectedAgeGroup,
       setGameProgress,
+      markIntroSeen,
+      reopenIntro,
       getTotalStars,
       getCompletedGames,
       getGroupProgress,

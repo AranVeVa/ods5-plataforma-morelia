@@ -141,7 +141,7 @@ function CirculoGameplay({
   }
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-violet-200 shadow-xl p-5 sm:p-8 space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-violet-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       {/* Barra superior: Selector de 3 casos + Medidor de apoyo + Salida Rápida */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap gap-2">

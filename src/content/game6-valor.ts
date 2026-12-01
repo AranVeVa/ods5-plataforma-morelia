@@ -192,6 +192,77 @@ export function calculateCareEconomy(
   };
 }
 
+/**
+ * Reparte las horas de cocina, limpieza y cuidados de forma equitativa (50/50 entre grupos)
+ * respetando los límites del simulador (0 a 25h por rubro) incluso en familias impares (3 o 5 personas).
+ */
+export function distributeCareEquitably(members: CareFamilyMember[]): CareFamilyMember[] {
+  if (members.length === 0) return members;
+
+  const females = members.filter((m) => m.gender === "female");
+  const males = members.filter((m) => m.gender === "male");
+
+  let cocinaTotal = members.reduce((acc, m) => acc + m.cocinaHours, 0);
+  let limpiezaTotal = members.reduce((acc, m) => acc + m.limpiezaHours, 0);
+  let cuidadosTotal = members.reduce((acc, m) => acc + m.cuidadosHours, 0);
+
+  if (cocinaTotal + limpiezaTotal + cuidadosTotal === 0) {
+    cocinaTotal = 10;
+    limpiezaTotal = 10;
+    cuidadosTotal = 10;
+  }
+
+  const splitInteger = (total: number, count: number): number[] => {
+    if (count <= 0) return [];
+    const base = Math.min(25, Math.floor(total / count));
+    let rem = Math.max(0, total - base * count);
+    return Array.from({ length: count }, () => {
+      const add = rem > 0 && base < 25 ? 1 : 0;
+      if (add > 0) rem -= 1;
+      return Math.min(25, base + add);
+    });
+  };
+
+  if (females.length === 0 || males.length === 0) {
+    const coc = splitInteger(cocinaTotal, members.length);
+    const lim = splitInteger(limpiezaTotal, members.length);
+    const cui = splitInteger(cuidadosTotal, members.length);
+    return members.map((m, idx) => ({
+      ...m,
+      cocinaHours: coc[idx],
+      limpiezaHours: lim[idx],
+      cuidadosHours: cui[idx],
+    }));
+  }
+
+  const fCocTotal = Math.min(females.length * 25, Math.round(cocinaTotal / 2));
+  const mCocTotal = Math.min(males.length * 25, cocinaTotal - fCocTotal);
+
+  const fLimTotal = Math.min(females.length * 25, Math.round(limpiezaTotal / 2));
+  const mLimTotal = Math.min(males.length * 25, limpiezaTotal - fLimTotal);
+
+  const fCuiTotal = Math.min(females.length * 25, Math.round(cuidadosTotal / 2));
+  const mCuiTotal = Math.min(males.length * 25, cuidadosTotal - fCuiTotal);
+
+  const fCoc = splitInteger(fCocTotal, females.length);
+  const mCoc = splitInteger(mCocTotal, males.length);
+  const fLim = splitInteger(fLimTotal, females.length);
+  const mLim = splitInteger(mLimTotal, males.length);
+  const fCui = splitInteger(fCuiTotal, females.length);
+  const mCui = splitInteger(mCuiTotal, males.length);
+
+  let fIdx = 0;
+  let mIdx = 0;
+  return members.map((m) => {
+    if (m.gender === "female") {
+      const i = fIdx++;
+      return { ...m, cocinaHours: fCoc[i], limpiezaHours: fLim[i], cuidadosHours: fCui[i] };
+    }
+    const i = mIdx++;
+    return { ...m, cocinaHours: mCoc[i], limpiezaHours: mLim[i], cuidadosHours: mCui[i] };
+  });
+}
+
 export const VALOR_TUTORIAL = [
   {
     emoji: "💼",

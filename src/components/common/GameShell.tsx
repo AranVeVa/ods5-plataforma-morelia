@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useCallback, ReactNode } from "react";
-import { Play, Sparkles, Clock, ArrowLeft, BookOpen } from "lucide-react";
+import { Play, Clock, ArrowLeft, BookOpen, SlidersHorizontal, Sparkles } from "lucide-react";
 import { GameId, useProgress } from "@/context/ProgressContext";
 import { GAMES_CATALOG, WORLD_THEMES } from "@/content/games-meta";
 import { useSound } from "@/hooks/useSound";
@@ -54,7 +54,7 @@ const DEFAULT_DIFFICULTIES: DifficultyOption[] = [
   { id: "reto", label: "Nivel 3 · Experto/a", subtitle: "Mayor velocidad, eventos o retos extra", emoji: "🏆" },
 ];
 
-type Phase = "title" | "tutorial" | "difficulty" | "playing" | "result";
+type Phase = "title" | "playing" | "result";
 
 export default function GameShell({
   gameId,
@@ -66,12 +66,18 @@ export default function GameShell({
 }: GameShellProps) {
   const meta = GAMES_CATALOG.find((g) => g.id === gameId)!;
   const world = WORLD_THEMES[meta.levelKey];
+  const tutorialAccent =
+    meta.levelKey === "infantil" ? "emerald" : meta.levelKey === "intermedio" ? "blue" : "violet";
 
   const { setGameProgress } = useProgress();
   const { playClick, playCelebration } = useSound();
 
   const [phase, setPhase] = useState<Phase>("title");
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>("normal");
+  // Para nivel infantil inicia preseleccionado Nivel 1 para reducir fricción al empezar
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(
+    meta.levelKey === "infantil" ? "facil" : "normal"
+  );
+  const [showTutorial, setShowTutorial] = useState(false);
   const [restartKey, setRestartKey] = useState(0);
   const [resultData, setResultData] = useState<{
     stars: 0 | 1 | 2 | 3;
@@ -97,7 +103,7 @@ export default function GameShell({
     [gameId, setGameProgress, playCelebration]
   );
 
-  const handleSelectDifficulty = (level: DifficultyLevel) => {
+  const handleStartPlaying = (level: DifficultyLevel = difficulty) => {
     playClick();
     setDifficulty(level);
     setRestartKey((k) => k + 1);
@@ -111,18 +117,20 @@ export default function GameShell({
   };
 
   const accentVariant = meta.levelKey;
+  const activeDiffMeta = difficulties.find((d) => d.id === difficulty) ?? difficulties[0];
 
   return (
     <div className="w-full max-w-5xl mx-auto">
       {phase === "title" && (
         <section
           aria-label={`Pantalla de inicio de ${meta.title}`}
-          className={`rounded-4xl border-2 ${world.borderClass} bg-gradient-to-br ${world.gradientClass} p-6 sm:p-10 shadow-xl animate-scaleUp`}
+          className={`rounded-4xl border-2 ${world.borderClass} bg-gradient-to-br ${world.gradientClass} p-4 xs:p-5 sm:p-8 shadow-xl animate-scaleUp space-y-6`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               {onHome && (
                 <button
+                  type="button"
                   onClick={() => {
                     playClick();
                     onHome();
@@ -135,148 +143,177 @@ export default function GameShell({
               <span className={`px-3 py-1.5 rounded-full text-xs font-black border ${world.pillClass}`}>
                 {meta.levelLabel}
               </span>
-              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/80 text-slate-700 border border-slate-200">
+              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/85 text-slate-700 border border-slate-200">
                 {meta.odsTarget}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-white/80 px-3 py-1.5 rounded-full border border-slate-200">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-white/85 px-3 py-1.5 rounded-full border border-slate-200">
               <Clock className="w-3.5 h-3.5" /> {meta.duration}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-5 items-center">
             <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-white rounded-3xl shadow-md border border-slate-100 shrink-0">
-                  <GameIllustration gameId={gameId} className="w-16 h-16" />
+              <div className="flex items-center gap-3.5 sm:gap-4">
+                <div className="p-2.5 sm:p-3 bg-white rounded-3xl shadow-md border border-slate-100 shrink-0">
+                  <GameIllustration gameId={gameId} className="w-14 h-14 sm:w-16 sm:h-16" />
                 </div>
-                <div>
-                  <p className="text-xs font-black uppercase tracking-wider text-slate-500">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-slate-600">
                     {meta.badge}
                   </p>
-                  <h2 className="text-2xl sm:text-4xl font-display font-black text-slate-900">
+                  <h1 className="text-xl xs:text-2xl sm:text-4xl font-display font-black text-slate-900 leading-tight">
                     {meta.title}
-                  </h2>
+                  </h1>
                 </div>
               </div>
 
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium max-w-2xl">
                 {meta.description}
               </p>
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                <Button3D
-                  variant={accentVariant}
-                  size="lg"
-                  onClick={() => {
-                    playClick();
-                    setPhase("tutorial");
-                  }}
-                  icon={<Play className="w-5 h-5 fill-current" />}
-                >
-                  ¡Comenzar Misión!
-                </Button3D>
-                <Button3D
-                  variant="ghost"
-                  size="lg"
-                  onClick={() => {
-                    playClick();
-                    setPhase("difficulty");
-                  }}
-                  icon={<Sparkles className="w-4 h-4" />}
-                >
-                  Elegir dificultad directa
-                </Button3D>
-              </div>
             </div>
 
-            <div className="flex flex-col items-center bg-white/75 backdrop-blur-sm p-4 rounded-3xl border border-white shadow-sm">
-              <Mascot expression="encouraging" size={115} />
-              <p className="text-xs font-bold text-slate-700 text-center max-w-[190px] mt-1">
-                &ldquo;¡Hola! Soy Axo. Te acompañaré paso a paso.&rdquo;
+            <div className="hidden sm:flex flex-col items-center bg-white/80 backdrop-blur-sm p-4 rounded-3xl border border-white shadow-sm">
+              <Mascot expression="encouraging" size={105} />
+              <p className="text-xs font-bold text-slate-700 text-center max-w-[180px] mt-1">
+                &ldquo;¡Elige tu ritmo y toca Jugar para empezar!&rdquo;
               </p>
             </div>
           </div>
-        </section>
-      )}
 
-      {phase === "tutorial" && (
-        <TutorialOverlay
-          steps={tutorialSteps}
-          gameTitle={meta.title}
-          onComplete={() => setPhase("difficulty")}
-        />
-      )}
-
-      {phase === "difficulty" && (
-        <section
-          aria-label="Selector de dificultad"
-          className="bg-white rounded-4xl border-2 border-slate-200 p-6 sm:p-8 shadow-xl space-y-6 animate-scaleUp"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-3">
-              <Mascot expression="thinking" size={64} />
-              <div>
-                <h2 className="text-xl sm:text-2xl font-display font-black text-slate-900">
-                  Elige tu nivel de desafío
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600">
-                  {meta.title} · Puedes cambiar de nivel cuando quieras.
-                </p>
-              </div>
+          {/* Selector de nivel integrado en un solo paso para hacerlo intuitivo para niñas y niños */}
+          <div className="bg-white/90 rounded-3xl border-2 border-white p-4 sm:p-5 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-indigo-600" />
+                1. Elige tu nivel (puedes cambiarlo después):
+              </span>
+              <span className="text-[11px] font-bold text-slate-500">
+                Seleccionado: <strong className="text-slate-900">{activeDiffMeta?.label}</strong>
+              </span>
             </div>
-            <button
-              onClick={() => {
-                playClick();
-                setPhase("title");
-              }}
-              className="min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50"
-            >
-              Atrás
-            </button>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {difficulties.map((d) => (
-              <button
-                key={d.id}
-                onClick={() => handleSelectDifficulty(d.id)}
-                className="min-h-[130px] text-left p-5 rounded-3xl border-2 border-slate-200 hover:border-indigo-500 bg-slate-50/70 hover:bg-indigo-50/50 transition-all shadow-xs hover:shadow-md flex flex-col justify-between group"
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {difficulties.map((d) => {
+                const selected = difficulty === d.id;
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setDifficulty(d.id);
+                    }}
+                    aria-pressed={selected}
+                    className={`min-h-[96px] text-left p-4 rounded-2xl border-2 transition-all flex flex-col justify-between gap-1.5 ${
+                      selected
+                        ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 shadow-sm"
+                        : "border-slate-200 bg-slate-50/80 hover:border-indigo-300 hover:bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-2xl" aria-hidden="true">
+                        {d.emoji}
+                      </span>
+                      {selected && (
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-indigo-600 text-white">
+                          Listo
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h2 className="font-black text-sm text-slate-900">{d.label}</h2>
+                      <p className="text-xs text-slate-600 mt-0.5 leading-snug">{d.subtitle}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Botones principales de acción inmediata */}
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
+              <Button3D
+                variant={accentVariant}
+                size="lg"
+                onClick={() => handleStartPlaying(difficulty)}
+                icon={<Play className="w-5 h-5 fill-current" />}
+                className="flex-1 sm:flex-initial"
               >
-                <span className="text-3xl mb-2 block group-hover:scale-110 transition-transform">
-                  {d.emoji}
-                </span>
-                <div>
-                  <h3 className="font-black text-base text-slate-900">{d.label}</h3>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{d.subtitle}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex justify-center">
-            <button
-              onClick={() => {
-                playClick();
-                setPhase("tutorial");
-              }}
-              className="text-xs font-bold text-indigo-600 hover:underline inline-flex items-center gap-1.5 min-h-[44px]"
-            >
-              <BookOpen className="w-4 h-4" /> Ver mini-tutorial animado de nuevo
-            </button>
+                ¡Jugar ahora!
+              </Button3D>
+              <Button3D
+                variant="ghost"
+                size="lg"
+                onClick={() => {
+                  playClick();
+                  setShowTutorial(true);
+                }}
+                icon={<BookOpen className="w-4 h-4" />}
+              >
+                ¿Cómo se juega? (Tutorial)
+              </Button3D>
+            </div>
           </div>
         </section>
       )}
 
       {phase === "playing" && (
-        <div key={restartKey} className="animate-fadeIn">
+        <div key={restartKey} className="space-y-3 animate-fadeIn">
+          {/* Barra compacta contextual dentro de la partida */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-slate-200 rounded-2xl px-3 py-2 shadow-2xs">
+            <div className="flex flex-wrap items-center gap-2">
+              {onHome && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    onHome();
+                  }}
+                  className="min-h-[38px] px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black inline-flex items-center gap-1"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" /> Mapa
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setPhase("title");
+                }}
+                className="min-h-[38px] px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-black inline-flex items-center gap-1 border border-indigo-200"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" /> {activeDiffMeta?.label}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setShowTutorial(true);
+              }}
+              className="min-h-[38px] px-3 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black inline-flex items-center gap-1 border border-amber-200"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-amber-700" /> Cómo jugar
+            </button>
+          </div>
+
           {children({
             difficulty,
             finishGame,
             restartKey,
-            backToDifficulty: () => setPhase("difficulty"),
+            backToDifficulty: () => setPhase("title"),
           })}
         </div>
+      )}
+
+      {showTutorial && (
+        <TutorialOverlay
+          steps={tutorialSteps}
+          gameTitle={meta.title}
+          accentColor={tutorialAccent}
+          onComplete={() => setShowTutorial(false)}
+        />
       )}
 
       {phase === "result" && (

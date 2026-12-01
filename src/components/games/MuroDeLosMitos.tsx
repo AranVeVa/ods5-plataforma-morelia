@@ -6,6 +6,7 @@ import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
 import Button3D from "@/components/common/Button3D";
 import { MYTH_BRICKS_POOL, MURO_TUTORIAL } from "@/content/game4-muro";
 import { useSound } from "@/hooks/useSound";
+import { drawRoundedRect } from "@/utils/canvas";
 
 interface GameProps {
   onHome?: () => void;
@@ -78,6 +79,11 @@ function MuroGameplay({
   const baseSpeed = difficulty === "facil" ? 210 : difficulty === "normal" ? 245 : 285;
   const brickCount = difficulty === "facil" ? 6 : difficulty === "normal" ? 9 : 12;
 
+  const inputRef = useRef({
+    left: false,
+    right: false,
+  });
+
   const gameRef = useRef({
     paddleX: 185,
     paddleW: 110,
@@ -93,7 +99,13 @@ function MuroGameplay({
     score: 0,
     lives: 3,
     finished: false,
+    hasActiveTimedHud: false,
   });
+
+  const getCurrentPaddleWidth = (now: number) => {
+    const g = gameRef.current;
+    return now < g.wideUntil ? Math.min(180, g.paddleW * 1.45) : g.paddleW;
+  };
 
   const populateGameRefs = useCallback(() => {
     const g = gameRef.current;
@@ -124,7 +136,7 @@ function MuroGameplay({
       };
     });
 
-    g.paddleW = difficulty === "facil" ? 125 : 108;
+    g.paddleW = difficulty === "facil" ? 128 : 110;
     g.paddleX = (480 - g.paddleW) / 2;
     g.balls = [{ x: 240, y: 270, vx: baseSpeed * 0.55, vy: -baseSpeed * 0.85, r: 8 }];
     g.powerUps = [];
@@ -135,6 +147,7 @@ function MuroGameplay({
     g.wideUntil = 0;
     g.slowUntil = 0;
     g.finished = false;
+    g.hasActiveTimedHud = false;
   }, [brickCount, difficulty, baseSpeed]);
 
   const buildLevel = useCallback(() => {
@@ -171,23 +184,41 @@ function MuroGameplay({
     }
   };
 
-  // Teclado
+  // Teclado continuo y pausa
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "p" || e.key === "P") {
         if (isPlaying) setIsPaused((p) => !p);
         return;
       }
-      if (!isPlaying || isPaused) return;
-      const g = gameRef.current;
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-        g.paddleX = Math.max(4, g.paddleX - 32);
+        if (isPlaying && !isPaused) e.preventDefault();
+        inputRef.current.left = true;
       } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-        g.paddleX = Math.min(480 - g.paddleW - 4, g.paddleX + 32);
+        if (isPlaying && !isPaused) e.preventDefault();
+        inputRef.current.right = true;
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        inputRef.current.left = false;
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        inputRef.current.right = false;
+      }
+    };
+    const clearInputs = () => {
+      inputRef.current.left = false;
+      inputRef.current.right = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearInputs);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearInputs);
+    };
   }, [isPlaying, isPaused]);
 
   // Loop principal delta-time
@@ -200,12 +231,11 @@ function MuroGameplay({
     let rafId = 0;
     gameRef.current.lastTime = performance.now();
 
-    const drawFrame = () => {
+    const drawFrame = (now: number) => {
       const g = gameRef.current;
       const W = canvas.width;
       const H = canvas.height;
 
-      // Fondo
       const bg = ctx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, "#0f172a");
       bg.addColorStop(1, "#1e293b");
@@ -216,8 +246,7 @@ function MuroGameplay({
       g.bricks.forEach((b) => {
         if (!b.alive) return;
         ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.roundRect(b.x, b.y, b.w, b.h, 7);
+        drawRoundedRect(ctx, b.x, b.y, b.w, b.h, 7);
         ctx.fill();
 
         if (b.hitsLeft > 1) {
@@ -231,14 +260,13 @@ function MuroGameplay({
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         const label = b.myth.length > 20 ? `${b.myth.slice(0, 18)}…` : b.myth;
-        ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2);
+        ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2, b.w - 10);
       });
 
       // Power-Ups
       g.powerUps.forEach((p) => {
         ctx.fillStyle = p.type === "multi" ? "#f59e0b" : p.type === "wide" ? "#10b981" : "#38bdf8";
-        ctx.beginPath();
-        ctx.roundRect(p.x - 18, p.y - 11, 36, 22, 11);
+        drawRoundedRect(ctx, p.x - 18, p.y - 11, 36, 22, 11);
         ctx.fill();
         ctx.fillStyle = "#0f172a";
         ctx.font = "bold 10px system-ui";
@@ -258,10 +286,9 @@ function MuroGameplay({
       ctx.globalAlpha = 1;
 
       // Barra
-      const pw = performance.now() < g.wideUntil ? Math.min(180, g.paddleW * 1.45) : g.paddleW;
-      ctx.fillStyle = performance.now() < g.wideUntil ? "#34d399" : "#38bdf8";
-      ctx.beginPath();
-      ctx.roundRect(g.paddleX, H - 24, pw, g.paddleH, 7);
+      const pw = getCurrentPaddleWidth(now);
+      ctx.fillStyle = now < g.wideUntil ? "#34d399" : "#38bdf8";
+      drawRoundedRect(ctx, g.paddleX, H - 24, pw, g.paddleH, 7);
       ctx.fill();
 
       // Bolas
@@ -271,6 +298,16 @@ function MuroGameplay({
         ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
         ctx.fill();
       });
+
+      if (!isPlaying && !g.finished) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.52)";
+        ctx.fillRect(0, H - 96, W, 56);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Toca aquí o presiona Iniciar Arcade para jugar", W / 2, H - 68, W - 24);
+      }
     };
 
     const tick = (now: number) => {
@@ -282,7 +319,22 @@ function MuroGameplay({
         const W = canvas.width;
         const H = canvas.height;
         const slowFactor = now < g.slowUntil ? 0.65 : 1;
-        const pw = now < g.wideUntil ? Math.min(180, g.paddleW * 1.45) : g.paddleW;
+        const pw = getCurrentPaddleWidth(now);
+
+        if (g.hasActiveTimedHud && now >= g.wideUntil && now >= g.slowUntil) {
+          g.hasActiveTimedHud = false;
+          setActiveEffect(null);
+        }
+
+        // Movimiento continuo fluido por teclado o botones táctiles mantenidos
+        const paddleSpeed = 360;
+        if (inputRef.current.left) {
+          g.paddleX = Math.max(4, g.paddleX - paddleSpeed * dt);
+        }
+        if (inputRef.current.right) {
+          g.paddleX = Math.min(W - pw - 4, g.paddleX + paddleSpeed * dt);
+        }
+        g.paddleX = Math.max(4, Math.min(W - pw - 4, g.paddleX));
 
         // Actualizar partículas
         g.particles = g.particles.filter((p) => {
@@ -295,18 +347,20 @@ function MuroGameplay({
         // Actualizar power-ups
         g.powerUps = g.powerUps.filter((p) => {
           p.y += p.vy * dt;
-          // Colisión con barra
           if (p.y + 11 >= H - 24 && p.y - 11 <= H - 10 && p.x >= g.paddleX && p.x <= g.paddleX + pw) {
             playPowerup();
             if (p.type === "multi") {
               const src = g.balls[0] || { x: W / 2, y: H - 50, vx: 120, vy: -200, r: 8 };
               g.balls.push({ x: src.x, y: src.y, vx: -src.vx, vy: -Math.abs(src.vy), r: 8 });
+              g.hasActiveTimedHud = false;
               setActiveEffect("⚡ ¡Bola Múltiple activa!");
             } else if (p.type === "wide") {
               g.wideUntil = now + 9000;
+              g.hasActiveTimedHud = true;
               setActiveEffect("↔ ¡Barra Ancha por 9s!");
             } else {
               g.slowUntil = now + 8000;
+              g.hasActiveTimedHud = true;
               setActiveEffect("🐢 ¡Bola Lenta por 8s!");
             }
             return false;
@@ -361,7 +415,22 @@ function MuroGameplay({
               ball.y + ball.r > b.y &&
               ball.y - ball.r < b.y + b.h
             ) {
-              ball.vy = -ball.vy;
+              const overlapLeft = ball.x + ball.r - b.x;
+              const overlapRight = b.x + b.w - (ball.x - ball.r);
+              const overlapTop = ball.y + ball.r - b.y;
+              const overlapBottom = b.y + b.h - (ball.y - ball.r);
+              const minOverlapX = Math.min(overlapLeft, overlapRight);
+              const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+              if (minOverlapX < minOverlapY) {
+                ball.vx = -ball.vx;
+              } else {
+                ball.vy = -ball.vy;
+              }
+              if (Math.abs(ball.vy) < 130) {
+                ball.vy = (ball.vy >= 0 ? 1 : -1) * 130;
+              }
+
               b.hitsLeft -= 1;
               spawnParticles(b.x + b.w / 2, b.y + b.h / 2, b.color);
 
@@ -374,7 +443,6 @@ function MuroGameplay({
                 setScore(g.score);
                 setUnlockedTruths((prev) => [{ myth: b.myth, truth: b.truth }, ...prev]);
 
-                // Probabilidad de Power-Up
                 if (Math.random() < 0.45) {
                   const roll = Math.random();
                   const pType: PowerUp["type"] = roll < 0.35 ? "multi" : roll < 0.7 ? "wide" : "slow";
@@ -506,7 +574,7 @@ function MuroGameplay({
         }
       }
 
-      drawFrame();
+      drawFrame(now);
       rafId = requestAnimationFrame(tick);
     };
 
@@ -518,15 +586,24 @@ function MuroGameplay({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pw = getCurrentPaddleWidth(performance.now());
     const scaleX = canvas.width / rect.width;
-    const x = (clientX - rect.left) * scaleX - gameRef.current.paddleW / 2;
-    gameRef.current.paddleX = Math.max(4, Math.min(canvas.width - gameRef.current.paddleW - 4, x));
+    const x = (clientX - rect.left) * scaleX - pw / 2;
+    gameRef.current.paddleX = Math.max(4, Math.min(canvas.width - pw - 4, x));
+  };
+
+  const handleStartGame = () => {
+    playClick();
+    if (gameRef.current.finished) buildLevel();
+    setIsPlaying(true);
+    setIsPaused(false);
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-5 sm:p-7 space-y-5">
+    <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-4 xs:p-5 sm:p-7 space-y-5">
       {/* HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-black inline-flex items-center gap-1">
             <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" /> Vidas: {lives}
@@ -546,17 +623,12 @@ function MuroGameplay({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!isPlaying ? (
             <Button3D
               variant="intermedio"
               size="sm"
-              onClick={() => {
-                playClick();
-                if (gameRef.current.finished) buildLevel();
-                setIsPlaying(true);
-                setIsPaused(false);
-              }}
+              onClick={handleStartGame}
               icon={<Play className="w-4 h-4 fill-current" />}
             >
               Iniciar Arcade
@@ -575,6 +647,7 @@ function MuroGameplay({
             </Button3D>
           )}
           <button
+            type="button"
             onClick={() => {
               playClick();
               setIsPlaying(false);
@@ -594,35 +667,68 @@ function MuroGameplay({
             ref={canvasRef}
             width={480}
             height={340}
-            onMouseMove={(e) => isPlaying && !isPaused && movePaddleToClientX(e.clientX)}
-            onTouchMove={(e) => {
-              if (isPlaying && !isPaused && e.touches[0]) {
-                movePaddleToClientX(e.touches[0].clientX);
+            onPointerDown={(e) => {
+              if (!isPlaying && !gameRef.current.finished) {
+                handleStartGame();
+              }
+              if (!isPaused) movePaddleToClientX(e.clientX);
+            }}
+            onPointerMove={(e) => {
+              if (isPlaying && !isPaused) {
+                if (e.pointerType === "mouse" || e.buttons > 0) {
+                  movePaddleToClientX(e.clientX);
+                }
               }
             }}
             className="w-full rounded-3xl border-4 border-slate-800 shadow-lg bg-slate-900 cursor-ew-resize"
             aria-label="Tablero arcade El Muro de los Mitos"
           />
 
-          {/* Controles táctiles accesibles */}
-          <div className="flex items-center justify-center gap-4">
+          {/* Controles táctiles continuos accesibles para móvil y tableta */}
+          <div className="grid grid-cols-2 gap-3 select-none">
             <button
-              onClick={() => {
-                gameRef.current.paddleX = Math.max(4, gameRef.current.paddleX - 42);
+              type="button"
+              onPointerDown={() => {
+                inputRef.current.left = true;
               }}
-              className="min-h-[48px] flex-1 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs inline-flex items-center justify-center gap-1 border border-slate-300"
+              onPointerUp={() => {
+                inputRef.current.left = false;
+              }}
+              onPointerLeave={() => {
+                inputRef.current.left = false;
+              }}
+              onPointerCancel={() => {
+                inputRef.current.left = false;
+              }}
+              onClick={() => {
+                const pw = getCurrentPaddleWidth(performance.now());
+                gameRef.current.paddleX = Math.max(4, gameRef.current.paddleX - 36);
+                gameRef.current.paddleX = Math.min(480 - pw - 4, gameRef.current.paddleX);
+              }}
+              className="min-h-[50px] rounded-2xl bg-slate-100 active:bg-blue-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center justify-center gap-1 border-2 border-slate-300 select-none touch-manipulation"
               aria-label="Mover barra a la izquierda"
             >
               <ChevronLeft className="w-5 h-5" /> Izquierda (←)
             </button>
             <button
-              onClick={() => {
-                gameRef.current.paddleX = Math.min(
-                  480 - gameRef.current.paddleW - 4,
-                  gameRef.current.paddleX + 42
-                );
+              type="button"
+              onPointerDown={() => {
+                inputRef.current.right = true;
               }}
-              className="min-h-[48px] flex-1 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs inline-flex items-center justify-center gap-1 border border-slate-300"
+              onPointerUp={() => {
+                inputRef.current.right = false;
+              }}
+              onPointerLeave={() => {
+                inputRef.current.right = false;
+              }}
+              onPointerCancel={() => {
+                inputRef.current.right = false;
+              }}
+              onClick={() => {
+                const pw = getCurrentPaddleWidth(performance.now());
+                gameRef.current.paddleX = Math.min(480 - pw - 4, gameRef.current.paddleX + 36);
+              }}
+              className="min-h-[50px] rounded-2xl bg-slate-100 active:bg-blue-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center justify-center gap-1 border-2 border-slate-300 select-none touch-manipulation"
               aria-label="Mover barra a la derecha"
             >
               Derecha (→) <ChevronRight className="w-5 h-5" />
@@ -640,7 +746,7 @@ function MuroGameplay({
           </h3>
           {unlockedTruths.length === 0 ? (
             <p className="text-xs text-slate-600 leading-relaxed bg-white p-3.5 rounded-2xl border border-teal-100">
-              Presiona <strong>Iniciar Arcade</strong> y rompe el primer ladrillo para revelar por qué ese mito es falso.
+              Presiona <strong>Iniciar Arcade</strong> o toca el tablero y rompe el primer ladrillo para revelar por qué ese mito es falso.
             </p>
           ) : (
             <div className="space-y-2.5">

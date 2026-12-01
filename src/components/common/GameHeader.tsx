@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   ArrowLeft
 } from "lucide-react";
-import { sound } from "@/utils/audio";
+import { useSound } from "@/hooks/useSound";
 
 interface GameHeaderProps {
   title: string;
@@ -48,11 +48,10 @@ export default function GameHeader({
   isPaused,
   extraControls,
 }: GameHeaderProps) {
-  const [isMuted, setIsMuted] = React.useState<boolean>(sound.getMuted());
+  const { isMuted, toggleMute, playClick } = useSound();
 
   const handleToggleSound = () => {
-    const muted = sound.toggleMute();
-    setIsMuted(muted);
+    toggleMute();
   };
 
   const getBadgeColorClasses = () => {
@@ -80,7 +79,7 @@ export default function GameHeader({
           {onBack && (
             <button
               onClick={() => {
-                sound.playClick();
+                playClick();
                 onBack();
               }}
               className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors"
@@ -107,7 +106,7 @@ export default function GameHeader({
           {/* Permanent Visible Emergency Help Button */}
           <button
             onClick={() => {
-              sound.playClick();
+              playClick();
               onOpenHelp();
             }}
             className="px-3 py-1.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-sm transition-all flex items-center gap-1.5 animate-pulse"
@@ -135,7 +134,7 @@ export default function GameHeader({
           {onOpenInstructions && (
             <button
               onClick={() => {
-                sound.playClick();
+                playClick();
                 onOpenInstructions();
               }}
               className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-indigo-600 transition-colors"
@@ -150,7 +149,7 @@ export default function GameHeader({
           {onPause && (
             <button
               onClick={() => {
-                sound.playClick();
+                playClick();
                 onPause();
               }}
               className={`p-2 rounded-xl border transition-colors ${
@@ -169,7 +168,7 @@ export default function GameHeader({
           {onRestart && (
             <button
               onClick={() => {
-                sound.playClick();
+                playClick();
                 onRestart();
               }}
               className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition-colors"

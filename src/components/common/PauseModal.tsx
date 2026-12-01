@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Play, RotateCcw, Volume2, VolumeX, ShieldAlert } from "lucide-react";
-import { sound } from "@/utils/audio";
+import { useSound } from "@/hooks/useSound";
 
 interface PauseModalProps {
   isOpen: boolean;
@@ -17,7 +17,7 @@ export default function PauseModal({
   onRestart,
   onOpenHelp,
 }: PauseModalProps) {
-  const [isMuted, setIsMuted] = React.useState<boolean>(() => sound.getMuted());
+  const { isMuted, toggleMute, playClick } = useSound();
 
   React.useEffect(() => {
     if (!isOpen) return;
@@ -31,8 +31,7 @@ export default function PauseModal({
   if (!isOpen) return null;
 
   const handleToggleSound = () => {
-    const muted = sound.toggleMute();
-    setIsMuted(muted);
+    toggleMute();
   };
 
   return (
@@ -59,10 +58,10 @@ export default function PauseModal({
         <div className="space-y-2 pt-2">
           <button
             onClick={() => {
-              sound.playClick();
+              playClick();
               onResume();
             }}
-            className="w-full py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md transition-all flex items-center justify-center gap-2"
           >
             <Play className="w-4 h-4 fill-white" />
             <span>Continuar Partida</span>
@@ -70,7 +69,7 @@ export default function PauseModal({
 
           <button
             onClick={handleToggleSound}
-            className="w-full py-2.5 px-4 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center justify-center gap-2"
           >
             {isMuted ? (
               <>
@@ -87,10 +86,10 @@ export default function PauseModal({
 
           <button
             onClick={() => {
-              sound.playClick();
+              playClick();
               onRestart();
             }}
-            className="w-full py-2.5 px-4 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center justify-center gap-2"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Reiniciar Nivel</span>
@@ -99,10 +98,10 @@ export default function PauseModal({
           {onOpenHelp && (
             <button
               onClick={() => {
-                sound.playClick();
+                playClick();
                 onOpenHelp();
               }}
-              className="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors flex items-center justify-center gap-2 border border-rose-200"
+              className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors flex items-center justify-center gap-2 border border-rose-200"
             >
               <ShieldAlert className="w-4 h-4 text-rose-600" />
               <span>Directorio y Apoyo</span>

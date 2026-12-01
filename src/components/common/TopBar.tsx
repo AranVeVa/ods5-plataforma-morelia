@@ -102,7 +102,6 @@ export default function TopBar({
   }, [isA11yOpen]);
 
   const groupSummary = getGroupProgress();
-
   const ageBadge = selectedAgeGroup ? AGE_LABELS[selectedAgeGroup] : null;
 
   return (
@@ -112,7 +111,7 @@ export default function TopBar({
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-bold text-emerald-400 truncate">
             <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-            <span>Privacy by Design: Cero cuentas, cero cookies, cero rastreo</span>
+            <span>Privacy by Design · Guardado 100% local en tu dispositivo</span>
           </span>
           <span className="hidden sm:inline text-slate-300 font-medium shrink-0">
             Plataforma Educativa ODS 5 · Morelia, Michoacán
@@ -127,11 +126,12 @@ export default function TopBar({
           isHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-2 sm:px-5 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-3">
-          {/* Izquierda: Logo siempre a la izquierda + Inicio + Selector de edad en pantallas medianas/grandes */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
+        <div className="max-w-7xl mx-auto px-1 xs:px-2 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-0.5 xs:gap-1 sm:gap-3">
+          {/* Izquierda: Logo + Inicio + Selector de edad en pantallas medianas/grandes */}
+          <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2.5 min-w-0 shrink-0">
             {onGoHome ? (
               <button
+                type="button"
                 onClick={() => {
                   playClick();
                   onGoHome();
@@ -139,22 +139,25 @@ export default function TopBar({
                 className="rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 transition-opacity hover:opacity-90 shrink-0"
                 aria-label="ODS 5 Morelia — Volver al inicio"
               >
-                <BrandLogo size={34} showText={false} className="md:hidden" />
+                <BrandLogo size={28} showText={false} className="sm:hidden" />
+                <BrandLogo size={34} showText={false} className="hidden sm:inline-flex md:hidden" />
                 <BrandLogo size={38} showText={true} compact={true} className="hidden md:inline-flex" />
               </button>
             ) : showHomeButton ? (
               <Link
                 href="/"
+                prefetch={false}
                 onClick={() => playClick()}
                 className="rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 transition-opacity hover:opacity-90 shrink-0"
                 aria-label="ODS 5 Morelia — Volver al inicio"
               >
-                <BrandLogo size={34} showText={false} className="md:hidden" />
+                <BrandLogo size={28} showText={false} className="sm:hidden" />
+                <BrandLogo size={34} showText={false} className="hidden sm:inline-flex md:hidden" />
                 <BrandLogo size={38} showText={true} compact={true} className="hidden md:inline-flex" />
               </Link>
             ) : (
               <>
-                <BrandLogo size={34} showText={false} className="sm:hidden" />
+                <BrandLogo size={30} showText={false} className="sm:hidden" />
                 <BrandLogo size={40} showText={true} className="hidden sm:inline-flex" />
               </>
             )}
@@ -162,12 +165,14 @@ export default function TopBar({
             {(onGoHome || showHomeButton) &&
               (onGoHome ? (
                 <button
+                  type="button"
                   onClick={() => {
                     playClick();
                     onGoHome();
                   }}
-                  className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center gap-1.5 border border-slate-300 transition-colors shrink-0"
+                  className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center justify-center gap-1.5 border border-slate-300 transition-colors shrink-0"
                   aria-label="Volver al mapa de aventura (Inicio)"
+                  title="Volver al mapa"
                 >
                   <Home className="w-4 h-4 text-indigo-700" aria-hidden="true" />
                   <span className="hidden sm:inline">Inicio</span>
@@ -175,18 +180,20 @@ export default function TopBar({
               ) : (
                 <Link
                   href="/"
+                  prefetch={false}
                   onClick={() => playClick()}
-                  className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center gap-1.5 border border-slate-300 transition-colors shrink-0"
+                  className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center justify-center gap-1.5 border border-slate-300 transition-colors shrink-0"
                   aria-label="Volver al mapa de aventura (Inicio)"
+                  title="Volver al mapa"
                 >
                   <Home className="w-4 h-4 text-indigo-700" aria-hidden="true" />
                   <span className="hidden sm:inline">Inicio</span>
                 </Link>
               ))}
 
-            {/* Pill de cambio de edad (en móvil ya aparece en el encabezado del mundo) */}
             {onOpenAgeSelector && (
               <button
+                type="button"
                 onClick={() => {
                   playClick();
                   onOpenAgeSelector();
@@ -196,27 +203,24 @@ export default function TopBar({
                 aria-label="Cambiar rango de edad"
               >
                 <Users className="w-3.5 h-3.5 text-indigo-700" aria-hidden="true" />
-                <span>
-                  {ageBadge ? `${ageBadge.emoji} ${ageBadge.label}` : "Elegir edad"}
-                </span>
-                <span className="text-[10px] text-slate-600 font-semibold underline">
-                  (Cambiar)
-                </span>
+                <span>{ageBadge ? `${ageBadge.emoji} ${ageBadge.label}` : "Elegir edad"}</span>
+                <span className="text-[10px] text-slate-600 font-semibold underline">(Cambiar)</span>
               </button>
             )}
           </div>
 
-          {/* Derecha: Logros, Panel Docente, Accesibilidad, Sonido, Necesito Ayuda en una sola fila limpia */}
-          <div className="flex items-center gap-1 sm:gap-2 justify-end shrink-0">
+          {/* Derecha: Logros, Panel Docente, Accesibilidad, Sonido y Necesito Ayuda en una sola fila sin desbordes */}
+          <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 justify-end shrink-0">
             {/* Álbum de logros adaptado a su nivel */}
             <button
+              type="button"
               onClick={() => {
                 playClick();
                 setIsAlbumOpen(true);
               }}
-              className="min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-[11px] sm:text-xs inline-flex items-center gap-1 border-2 border-amber-300 transition-colors shrink-0"
+              className="min-h-[38px] sm:min-h-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-[10.5px] xs:text-[11px] sm:text-xs inline-flex items-center gap-0.5 xs:gap-1 border-2 border-amber-300 transition-colors shrink-0"
               aria-label={`Abrir álbum de logros (${groupSummary.totalStars}/${groupSummary.maxStars} estrellas)`}
-              title="Álbum de Logros"
+              title="Álbum de Logros y guardado local"
             >
               <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 shrink-0" aria-hidden="true" />
               <span>
@@ -227,8 +231,9 @@ export default function TopBar({
 
             <Link
               href="/docentes"
+              prefetch={false}
               onClick={() => playClick()}
-              className="min-h-[40px] sm:min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-indigo-200 transition-colors shrink-0"
+              className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-indigo-200 transition-colors shrink-0"
               title="Guía pedagógica para docentes (solo lectura)"
               aria-label="Panel Docente"
             >
@@ -239,13 +244,14 @@ export default function TopBar({
             {/* Accesibilidad */}
             <div className="relative" ref={a11yMenuRef}>
               <button
+                type="button"
                 onClick={() => {
                   playClick();
                   setIsA11yOpen((v) => !v);
                 }}
                 aria-expanded={isA11yOpen}
                 aria-haspopup="true"
-                className={`min-h-[40px] sm:min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
+                className={`min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
                   largeText || highContrast || reducedMotion
                     ? "bg-indigo-600 text-white border-indigo-700"
                     : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
@@ -261,12 +267,13 @@ export default function TopBar({
                 <div
                   role="menu"
                   aria-label="Controles de accesibilidad"
-                  className="fixed inset-x-3 top-20 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-64 bg-white rounded-2xl shadow-xl border-2 border-slate-200 p-3 space-y-2 z-50 animate-scaleUp"
+                  className="fixed inset-x-3 top-20 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-64 bg-white rounded-2xl shadow-2xl border-2 border-slate-200 p-3 space-y-2 z-50 animate-scaleUp"
                 >
                   <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 px-1">
                     Accesibilidad WCAG 2.1
                   </p>
                   <button
+                    type="button"
                     role="menuitemcheckbox"
                     aria-checked={largeText}
                     onClick={() => {
@@ -286,6 +293,7 @@ export default function TopBar({
                   </button>
 
                   <button
+                    type="button"
                     role="menuitemcheckbox"
                     aria-checked={highContrast}
                     onClick={() => {
@@ -305,6 +313,7 @@ export default function TopBar({
                   </button>
 
                   <button
+                    type="button"
                     role="menuitemcheckbox"
                     aria-checked={reducedMotion}
                     onClick={() => {
@@ -328,8 +337,9 @@ export default function TopBar({
 
             {/* Sonido */}
             <button
+              type="button"
               onClick={toggleMute}
-              className="min-h-[40px] sm:min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+              className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
               aria-label={isMuted ? "Activar sonido" : "Silenciar sonido"}
               title={isMuted ? "Activar sonido" : "Silenciar sonido"}
             >
@@ -343,11 +353,12 @@ export default function TopBar({
 
             {/* Botón permanente NECESITO AYUDA */}
             <button
+              type="button"
               onClick={() => {
                 playClick();
                 setIsHelpOpen(true);
               }}
-              className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] sm:text-xs font-black shadow-sm border-b-4 border-rose-800 active:border-b-0 active:translate-y-0.5 inline-flex items-center gap-1 sm:gap-1.5 transition-all shrink-0"
+              className="min-h-[38px] sm:min-h-[44px] px-1.5 xs:px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] xs:text-[11px] sm:text-xs font-black shadow-sm border-b-4 border-rose-800 active:border-b-0 active:translate-y-0.5 inline-flex items-center gap-1 sm:gap-1.5 transition-all shrink-0"
               aria-label="Necesito ayuda: abrir directorio de apoyo en Morelia y México"
             >
               <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />

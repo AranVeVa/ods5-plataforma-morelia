@@ -22,32 +22,23 @@ interface GameProps {
 function GlassCeilingPyramidSvg({ femalePromoRate }: { femalePromoRate: number }) {
   const execPct = Math.round(femalePromoRate * 0.65);
   return (
-    <svg viewBox="0 0 260 175" className="w-full max-w-xs mx-auto" role="img" aria-label={`Pirámide jerárquica: ${execPct}% de mujeres en dirección`}>
+    <svg viewBox="0 0 260 190" className="w-full max-w-xs mx-auto" role="img" aria-label={`Pirámide jerárquica: ${execPct}% de mujeres en dirección`}>
       {/* Nivel 3: Base operativa */}
-      <polygon points="15,160 245,160 212,115 48,115" fill="#ede9fe" stroke="#7c3aed" strokeWidth="2" />
-      <text x="130" y="142" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#4c1d95">
+      <polygon points="14,178 246,178 214,130 46,130" fill="#ede9fe" stroke="#7c3aed" strokeWidth="2" />
+      <text x="130" y="158" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#4c1d95">
         Base Operativa (50% mujeres)
       </text>
 
       {/* Nivel 2: Gerencias */}
-      <polygon points="52,110 208,110 178,66 82,66" fill="#ddd6fe" stroke="#7c3aed" strokeWidth="2" />
-      <text x="130" y="92" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#4c1d95">
+      <polygon points="50,124 210,124 180,78 80,78" fill="#ddd6fe" stroke="#7c3aed" strokeWidth="2" />
+      <text x="130" y="105" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#4c1d95">
         Gerencias ({Math.round(femalePromoRate * 0.85)}%)
       </text>
 
       {/* Línea Techo de Cristal */}
-      <line
-        x1="60"
-        y1="63"
-        x2="200"
-        y2="63"
-        stroke={femalePromoRate >= 60 ? "#10b981" : "#e11d48"}
-        strokeWidth="3.5"
-        strokeDasharray={femalePromoRate >= 60 ? "0" : "6 4"}
-      />
       <text
         x="130"
-        y="57"
+        y="63"
         textAnchor="middle"
         fontSize="9.5"
         fontWeight="900"
@@ -55,10 +46,19 @@ function GlassCeilingPyramidSvg({ femalePromoRate }: { femalePromoRate: number }
       >
         {femalePromoRate >= 60 ? "✓ TECHO DE CRISTAL SUPERADO" : "⚡ TECHO DE CRISTAL"}
       </text>
+      <line
+        x1="56"
+        y1="71"
+        x2="204"
+        y2="71"
+        stroke={femalePromoRate >= 60 ? "#10b981" : "#e11d48"}
+        strokeWidth="3"
+        strokeDasharray={femalePromoRate >= 60 ? "0" : "6 4"}
+      />
 
       {/* Nivel 1: Alta Dirección */}
-      <polygon points="86,52 174,52 130,10" fill={femalePromoRate >= 60 ? "#a7f3d0" : "#fae8ff"} stroke={femalePromoRate >= 60 ? "#059669" : "#c026d3"} strokeWidth="2.5" />
-      <text x="130" y="40" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1e1b4b">
+      <polygon points="86,50 174,50 130,8" fill={femalePromoRate >= 60 ? "#a7f3d0" : "#fae8ff"} stroke={femalePromoRate >= 60 ? "#059669" : "#c026d3"} strokeWidth="2.5" />
+      <text x="130" y="38" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#1e1b4b">
         Dirección ({execPct}%)
       </text>
     </svg>
@@ -216,17 +216,21 @@ function SalarioGameplay({
       </div>
     );
 
+    const avgProductivity = Math.round(
+      roles.reduce((acc, r) => acc + r.productivityIndex, 0) / Math.max(1, roles.length)
+    );
+
     onComplete(
       stars,
       score,
       maxScore,
-      `Auditaste ${equitableSectors} de 4 sectores cumpliendo el Artículo 86 de la Ley Federal del Trabajo y manteniendo la productividad laboral en ${current.productivityIndex}%.`,
+      `Auditaste ${equitableSectors} de 4 sectores cumpliendo el Artículo 86 de la Ley Federal del Trabajo y manteniendo la productividad laboral promedio en ${avgProductivity}%.`,
       reviewContent
     );
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-violet-200 shadow-xl p-5 sm:p-8 space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-violet-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       {/* Selector de 4 sectores */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap gap-2">
@@ -354,13 +358,13 @@ function SalarioGameplay({
 
             <SalaryGapChartSvg maleSalary={current.maleSalary} femaleSalary={current.femaleSalary} />
 
-            {/* Sliders con explicaciones claras de los términos */}
+            {/* Sliders con explicaciones claras y botones paso a paso para pantallas táctiles */}
             <div className="space-y-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200">
-              <label className="block text-xs space-y-1">
+              <div className="block text-xs space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-1">
-                  <span className="font-black text-slate-900 text-xs sm:text-sm">
+                  <label htmlFor="salary-slider" className="font-black text-slate-900 text-xs sm:text-sm">
                     Ajustar Salario Mensual Femenino:
-                  </span>
+                  </label>
                   <span className="text-violet-700 font-black text-sm sm:text-base">
                     ${current.femaleSalary.toLocaleString("es-MX")} MXN
                   </span>
@@ -368,23 +372,48 @@ function SalarioGameplay({
                 <p className="text-[11px] text-slate-500 font-semibold">
                   Referencia hombre con el mismo cargo: ${current.maleSalary.toLocaleString("es-MX")} MXN. (Ley: deben ganar igual).
                 </p>
-                <input
-                  type="range"
-                  min={25000}
-                  max={current.maleSalary + 5000}
-                  step={500}
-                  value={current.femaleSalary}
-                  onChange={(e) => updateCurrentRole({ femaleSalary: Number(e.target.value) })}
-                  className="w-full accent-violet-600 h-2.5 mt-1 cursor-pointer"
-                  aria-label="Ajustar salario mensual femenino"
-                />
-              </label>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCurrentRole({ femaleSalary: Math.max(25000, current.femaleSalary - 500) })
+                    }
+                    className="min-h-[40px] min-w-[44px] px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-black text-slate-800 shrink-0"
+                    aria-label="Disminuir salario femenino en 500 pesos"
+                  >
+                    -$500
+                  </button>
+                  <input
+                    id="salary-slider"
+                    type="range"
+                    min={25000}
+                    max={current.maleSalary + 5000}
+                    step={500}
+                    value={current.femaleSalary}
+                    onChange={(e) => updateCurrentRole({ femaleSalary: Number(e.target.value) })}
+                    className="w-full accent-violet-600 h-2.5 cursor-pointer"
+                    aria-label="Ajustar salario mensual femenino"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCurrentRole({
+                        femaleSalary: Math.min(current.maleSalary + 5000, current.femaleSalary + 500),
+                      })
+                    }
+                    className="min-h-[40px] min-w-[44px] px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-black text-slate-800 shrink-0"
+                    aria-label="Aumentar salario femenino en 500 pesos"
+                  >
+                    +$500
+                  </button>
+                </div>
+              </div>
 
-              <label className="block text-xs space-y-1 border-t border-slate-100 pt-3">
+              <div className="block text-xs space-y-1.5 border-t border-slate-100 pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-1">
-                  <span className="font-black text-slate-900 text-xs sm:text-sm">
+                  <label htmlFor="promo-slider" className="font-black text-slate-900 text-xs sm:text-sm">
                     Tasa de Promoción Directiva Femenina:
-                  </span>
+                  </label>
                   <span className="text-fuchsia-700 font-black text-sm sm:text-base">
                     {current.femalePromotionRate}% de ascensos
                   </span>
@@ -392,17 +421,44 @@ function SalarioGameplay({
                 <p className="text-[11px] text-slate-500 font-semibold">
                   Referencia hombre: {current.malePromotionRate}%. % de ascensos a puestos de dirección dados a mujeres.
                 </p>
-                <input
-                  type="range"
-                  min={15}
-                  max={85}
-                  step={5}
-                  value={current.femalePromotionRate}
-                  onChange={(e) => updateCurrentRole({ femalePromotionRate: Number(e.target.value) })}
-                  className="w-full accent-fuchsia-600 h-2.5 mt-1 cursor-pointer"
-                  aria-label="Ajustar tasa de promoción directiva femenina"
-                />
-              </label>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCurrentRole({
+                        femalePromotionRate: Math.max(15, current.femalePromotionRate - 5),
+                      })
+                    }
+                    className="min-h-[40px] min-w-[44px] px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-black text-slate-800 shrink-0"
+                    aria-label="Disminuir tasa de promoción en 5 por ciento"
+                  >
+                    -5%
+                  </button>
+                  <input
+                    id="promo-slider"
+                    type="range"
+                    min={15}
+                    max={85}
+                    step={5}
+                    value={current.femalePromotionRate}
+                    onChange={(e) => updateCurrentRole({ femalePromotionRate: Number(e.target.value) })}
+                    className="w-full accent-fuchsia-600 h-2.5 cursor-pointer"
+                    aria-label="Ajustar tasa de promoción directiva femenina"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCurrentRole({
+                        femalePromotionRate: Math.min(85, current.femalePromotionRate + 5),
+                      })
+                    }
+                    className="min-h-[40px] min-w-[44px] px-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-black text-slate-800 shrink-0"
+                    aria-label="Aumentar tasa de promoción en 5 por ciento"
+                  >
+                    +5%
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Indicadores legales y pérdida acumulada */}

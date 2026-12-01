@@ -69,7 +69,7 @@ export default function ResultScreen({
 
   return (
     <div
-      className={`min-h-[440px] flex flex-col items-center justify-center gap-6 p-6 sm:p-8 bg-gradient-to-br ${levelGradients[levelColor]} rounded-4xl border-2 border-slate-200/80 shadow-xl animate-scaleUp max-w-3xl mx-auto`}
+      className={`min-h-[420px] flex flex-col items-center justify-center gap-5 sm:gap-6 p-4 xs:p-6 sm:p-8 bg-gradient-to-br ${levelGradients[levelColor]} rounded-4xl border-2 border-slate-200/80 shadow-xl animate-scaleUp max-w-3xl mx-auto`}
     >
       <Confetti active={stars === 3} duration={4000} />
 

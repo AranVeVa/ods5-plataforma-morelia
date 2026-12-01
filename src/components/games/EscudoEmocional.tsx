@@ -12,6 +12,7 @@ import {
   EmotionEntityData,
 } from "@/content/game5-escudo";
 import { useSound } from "@/hooks/useSound";
+import { drawRoundedRect } from "@/utils/canvas";
 
 interface GameProps {
   onHome?: () => void;
@@ -51,9 +52,13 @@ function EscudoGameplay({
   const [shieldEnergy, setShieldEnergy] = useState(100);
   const [score, setScore] = useState(0);
   const [worldIdx, setWorldIdx] = useState(0);
-  const [recentMsg, setRecentMsg] = useState("¡Atrapa emociones sanas! Tu escudo repele mandatos dañinos automáticamente.");
+  const [recentMsg, setRecentMsg] = useState(
+    "¡Atrapa emociones sanas! Tu escudo repele mandatos dañinos automáticamente."
+  );
 
   const targetScore = difficulty === "facil" ? 400 : difficulty === "normal" ? 650 : 900;
+
+  const inputRef = useRef({ left: false, right: false });
 
   const stateRef = useRef({
     playerX: 200,
@@ -85,6 +90,7 @@ function EscudoGameplay({
     g.deflected = {};
     g.finished = false;
     g.currentWorldIdx = 0;
+    g.lastUiShieldEnergy = 100;
     setWellness(85);
     setShieldEnergy(100);
     setScore(0);
@@ -92,19 +98,41 @@ function EscudoGameplay({
     setRecentMsg("¡Listo! Muévete a los lados para cuidar tu bienestar emocional.");
   }, []);
 
-  // Controles de teclado
+  // Controles de teclado continuos y pausa
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!isPlaying || isPaused) return;
-      const g = stateRef.current;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "p" || e.key === "P") {
+        if (isPlaying) setIsPaused((p) => !p);
+        return;
+      }
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-        g.playerX = Math.max(8, g.playerX - 42);
+        if (isPlaying && !isPaused) e.preventDefault();
+        inputRef.current.left = true;
       } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-        g.playerX = Math.min(480 - g.playerW - 8, g.playerX + 42);
+        if (isPlaying && !isPaused) e.preventDefault();
+        inputRef.current.right = true;
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        inputRef.current.left = false;
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        inputRef.current.right = false;
+      }
+    };
+    const clearInputs = () => {
+      inputRef.current.left = false;
+      inputRef.current.right = false;
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearInputs);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearInputs);
+    };
   }, [isPlaying, isPaused]);
 
   // Loop de Canvas
@@ -122,16 +150,24 @@ function EscudoGameplay({
       const dt = Math.min((now - g.lastTime) / 1000, 0.05);
       g.lastTime = now;
 
-      // Determinación del mundo según el puntaje alcanzado
       const currentIdx =
         g.score >= targetScore * 0.66 ? 2 : g.score >= targetScore * 0.33 ? 1 : 0;
       const world = ESCUDO_WORLDS[currentIdx];
 
       if (isPlaying && !isPaused && !g.finished) {
+        const moveSpeed = 350;
+        if (inputRef.current.left) {
+          g.playerX = Math.max(6, g.playerX - moveSpeed * dt);
+        }
+        if (inputRef.current.right) {
+          g.playerX = Math.min(canvas.width - g.playerW - 6, g.playerX + moveSpeed * dt);
+        }
+
         if (currentIdx !== g.currentWorldIdx) {
           g.currentWorldIdx = currentIdx;
           setWorldIdx(currentIdx);
         }
+
         // Recarga continua y automática del escudo (+14% por segundo)
         g.shieldEnergy = Math.min(100, g.shieldEnergy + dt * 14);
         const roundedEnergy = Math.round(g.shieldEnergy);
@@ -148,7 +184,7 @@ function EscudoGameplay({
           if (roll < 0.12) {
             g.entities.push({
               id: g.nextId++,
-              x: 20 + Math.random() * (canvas.width - 120),
+              x: 20 + Math.random() * (canvas.width - 134),
               y: -24,
               speed: 95 * world.speedMultiplier,
               kind: "powerup",
@@ -161,7 +197,7 @@ function EscudoGameplay({
               HEALTHY_EMOTIONS_POOL[Math.floor(Math.random() * HEALTHY_EMOTIONS_POOL.length)];
             g.entities.push({
               id: g.nextId++,
-              x: 20 + Math.random() * (canvas.width - 130),
+              x: 20 + Math.random() * (canvas.width - 134),
               y: -24,
               speed: (90 + Math.random() * 35) * world.speedMultiplier,
               kind: "emotion",
@@ -174,7 +210,7 @@ function EscudoGameplay({
               TOXIC_MANDATES_POOL[Math.floor(Math.random() * TOXIC_MANDATES_POOL.length)];
             g.entities.push({
               id: g.nextId++,
-              x: 20 + Math.random() * (canvas.width - 130),
+              x: 20 + Math.random() * (canvas.width - 134),
               y: -24,
               speed: (100 + Math.random() * 45) * world.speedMultiplier,
               kind: "toxic",
@@ -214,11 +250,10 @@ function EscudoGameplay({
               setScore(g.score);
               setRecentMsg(`✓ ${ent.label}: ${ent.explanation}`);
             } else {
-              // Mandato tóxico: si el escudo tiene al menos 18% de energía, repele automáticamente
               if (g.shieldEnergy >= 18) {
                 playShield();
                 g.shieldEnergy = Math.max(0, g.shieldEnergy - 18);
-                g.shieldFlashUntil = now + 400; // Efecto visual de cúpula
+                g.shieldFlashUntil = now + 400;
                 g.score += 40;
                 const prevTx = g.deflected[ent.label] || {
                   count: 0,
@@ -240,7 +275,6 @@ function EscudoGameplay({
           return ent.y < canvas.height + 30;
         });
 
-        // Generar componente de revisión para leer al final
         const createReviewContent = () => (
           <div className="space-y-4">
             <div className="border-b border-cyan-200 pb-2">
@@ -252,7 +286,6 @@ function EscudoGameplay({
               </p>
             </div>
 
-            {/* Emociones sanas atrapadas */}
             <div className="space-y-2">
               <p className="text-xs font-black text-emerald-800 uppercase tracking-wide flex items-center gap-1">
                 <span>💚</span> Emociones sanas expresadas:
@@ -278,7 +311,6 @@ function EscudoGameplay({
               </div>
             </div>
 
-            {/* Mandatos repelidos */}
             <div className="space-y-2">
               <p className="text-xs font-black text-rose-800 uppercase tracking-wide flex items-center gap-1">
                 <span>🛑</span> Mandatos rígidos repelidos por tu escudo:
@@ -306,13 +338,11 @@ function EscudoGameplay({
           </div>
         );
 
-        // Fin por victoria
         if (g.score >= targetScore && !g.finished) {
           g.finished = true;
           setIsPlaying(false);
           const stars: 0 | 1 | 2 | 3 = g.wellness >= 70 ? 3 : g.wellness >= 40 ? 2 : 1;
 
-          // Mensaje adaptativo exacto según el mundo completado (evita decir 3 mundos si solo jugó 1)
           const worldsVisited = g.currentWorldIdx + 1;
           const worldMsg =
             worldsVisited === 1
@@ -323,7 +353,6 @@ function EscudoGameplay({
 
           onComplete(stars, g.score, targetScore, worldMsg, createReviewContent());
         } else if (g.wellness <= 0 && !g.finished) {
-          // Fin por agotamiento
           g.finished = true;
           setIsPlaying(false);
           const stars: 0 | 1 | 2 | 3 = g.score >= targetScore * 0.4 ? 1 : 0;
@@ -337,68 +366,76 @@ function EscudoGameplay({
         }
       }
 
-      // Dibujo del escenario del mundo actual
+      // Escenario
       const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
       grad.addColorStop(0, world.skyTop);
       grad.addColorStop(1, world.skyBottom);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Suelo del mundo
       ctx.fillStyle = world.groundColor;
       ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
 
-      // Etiqueta del mundo actual
       ctx.fillStyle = currentIdx === 2 ? "#e0e7ff" : "#0f172a";
       ctx.font = "bold 11px system-ui";
       ctx.textAlign = "left";
       ctx.fillText(world.name, 12, 20);
 
-      // Entidades que caen
+      // Entidades
       g.entities.forEach((ent) => {
         ctx.fillStyle =
           ent.kind === "emotion" ? "#dcfce7" : ent.kind === "powerup" ? "#fef9c3" : "#ffe4e6";
         ctx.strokeStyle =
           ent.kind === "emotion" ? "#16a34a" : ent.kind === "powerup" ? "#eab308" : "#e11d48";
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(ent.x, ent.y, 112, 28, 14);
+        drawRoundedRect(ctx, ent.x, ent.y, 112, 28, 14);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = "#0f172a";
         ctx.font = "bold 11px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(`${ent.icon} ${ent.label}`, ent.x + 56, ent.y + 18);
+        ctx.fillText(`${ent.icon} ${ent.label}`, ent.x + 56, ent.y + 18, 102);
       });
 
-      // Personaje y su Escudo
+      // Personaje y Escudo
       const px = g.playerX;
       const py = canvas.height - 52;
-      const isFlashingShield = performance.now() < g.shieldFlashUntil;
+      const isFlashingShield = now < g.shieldFlashUntil;
       const shieldReady = g.shieldEnergy >= 18;
 
-      // Cúpula protectora del escudo (brilla cuando está activo o cuando repele)
-      ctx.strokeStyle = isFlashingShield ? "#38bdf8" : shieldReady ? "rgba(56, 189, 248, 0.45)" : "rgba(226, 232, 240, 0.3)";
+      ctx.strokeStyle = isFlashingShield
+        ? "#38bdf8"
+        : shieldReady
+        ? "rgba(56, 189, 248, 0.45)"
+        : "rgba(226, 232, 240, 0.3)";
       ctx.lineWidth = isFlashingShield ? 5 : 2.5;
       ctx.beginPath();
       ctx.arc(px + g.playerW / 2, py + 15, 46, Math.PI, 0);
       ctx.stroke();
 
-      // Cuerpo del avatar
       ctx.fillStyle = world.accent;
-      ctx.beginPath();
-      ctx.roundRect(px, py, g.playerW, 30, 12);
+      drawRoundedRect(ctx, px, py, g.playerW, 30, 12);
       ctx.fill();
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 11px system-ui";
+      ctx.font = "bold 10.5px system-ui";
       ctx.textAlign = "center";
       ctx.fillText(
         isFlashingShield ? "🛡️ ¡REPELIDO!" : shieldReady ? "🛡️ PROTEGIDO" : "⚠️ SIN ESCUDO",
         px + g.playerW / 2,
-        py + 19
+        py + 19,
+        g.playerW - 6
       );
+
+      if (!isPlaying && !g.finished) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.52)";
+        ctx.fillRect(0, canvas.height / 2 - 28, canvas.width, 56);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Toca el escenario o presiona Jugar para comenzar", canvas.width / 2, canvas.height / 2 + 4, canvas.width - 24);
+      }
 
       rafId = requestAnimationFrame(loop);
     };
@@ -411,14 +448,22 @@ function EscudoGameplay({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0) return;
     const scaleX = canvas.width / rect.width;
     const x = (clientX - rect.left) * scaleX - stateRef.current.playerW / 2;
     stateRef.current.playerX = Math.max(6, Math.min(canvas.width - stateRef.current.playerW - 6, x));
   };
 
+  const handleStart = () => {
+    playClick();
+    if (stateRef.current.finished) resetGame();
+    setIsPlaying(true);
+    setIsPaused(false);
+  };
+
   return (
-    <div className="bg-white rounded-4xl border-2 border-cyan-200 shadow-xl p-5 sm:p-7 space-y-5">
-      {/* HUD: Barras de Bienestar y Escudo Automático */}
+    <div className="bg-white rounded-4xl border-2 border-cyan-200 shadow-xl p-4 xs:p-5 sm:p-7 space-y-4 sm:space-y-5">
+      {/* HUD */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pb-3 border-b border-slate-100">
         <div>
           <div className="flex justify-between text-xs font-black text-slate-700 mb-1">
@@ -435,7 +480,7 @@ function EscudoGameplay({
 
         <div>
           <div className="flex justify-between text-xs font-black text-slate-700 mb-1">
-            <span>🛡️ Escudo Automático (Recarga sola)</span>
+            <span>🛡️ Escudo (Recarga sola)</span>
             <span className={shieldEnergy >= 18 ? "text-sky-700" : "text-rose-600 font-bold"}>
               {shieldEnergy >= 18 ? `${shieldEnergy}% (Listo)` : "Recargando..."}
             </span>
@@ -445,52 +490,53 @@ function EscudoGameplay({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-900 text-xs font-black">
             Meta: {score}/{targetScore}
           </span>
-          {!isPlaying ? (
-            <Button3D
-              variant="intermedio"
-              size="sm"
+          <div className="flex items-center gap-2">
+            {!isPlaying ? (
+              <Button3D
+                variant="intermedio"
+                size="sm"
+                onClick={handleStart}
+                icon={<Play className="w-4 h-4 fill-current" />}
+              >
+                Jugar
+              </Button3D>
+            ) : (
+              <Button3D
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  playClick();
+                  setIsPaused((p) => !p);
+                }}
+                icon={<Pause className="w-4 h-4" />}
+              >
+                {isPaused ? "Seguir" : "Pausa"}
+              </Button3D>
+            )}
+            <button
+              type="button"
               onClick={() => {
                 playClick();
-                if (stateRef.current.finished) resetGame();
-                setIsPlaying(true);
-                setIsPaused(false);
+                setIsPlaying(false);
+                resetGame();
               }}
-              icon={<Play className="w-4 h-4 fill-current" />}
+              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center justify-center"
+              aria-label="Reiniciar juego"
             >
-              Jugar
-            </Button3D>
-          ) : (
-            <Button3D
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsPaused((p) => !p)}
-              icon={<Pause className="w-4 h-4" />}
-            >
-              {isPaused ? "Seguir" : "Pausa"}
-            </Button3D>
-          )}
-          <button
-            onClick={() => {
-              playClick();
-              setIsPlaying(false);
-              resetGame();
-            }}
-            className="min-h-[44px] px-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
-            aria-label="Reiniciar juego"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Mensaje de retroalimentación en vivo */}
-      <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-950 flex items-center justify-between gap-2">
-        <span className="truncate">{recentMsg}</span>
-        <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-white text-sky-800 shrink-0">
+      <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span className="leading-snug">{recentMsg}</span>
+        <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-white text-sky-800 shrink-0 self-start sm:self-center">
           {ESCUDO_WORLDS[worldIdx].name}
         </span>
       </div>
@@ -499,35 +545,81 @@ function EscudoGameplay({
         ref={canvasRef}
         width={480}
         height={320}
-        onMouseMove={(e) => isPlaying && !isPaused && movePointer(e.clientX)}
-        onTouchMove={(e) => isPlaying && !isPaused && e.touches[0] && movePointer(e.touches[0].clientX)}
+        onPointerDown={(e) => {
+          if (!isPlaying && !stateRef.current.finished) {
+            handleStart();
+          }
+          if (!isPaused) movePointer(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (isPlaying && !isPaused) {
+            if (e.pointerType === "mouse" || e.buttons > 0) {
+              movePointer(e.clientX);
+            }
+          }
+        }}
         className="w-full max-w-2xl mx-auto block rounded-3xl border-4 border-sky-200 shadow-md cursor-ew-resize"
         aria-label="Escenario 2D El Escudo Emocional"
       />
 
-      {/* Controles táctiles sencillos + indicador de escudo automático */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-1">
+      {/* Controles táctiles continuos y accesibles para móvil */}
+      <div className="space-y-2.5 max-w-2xl mx-auto w-full">
+        <div className="grid grid-cols-2 gap-3 select-none">
           <button
-            onClick={() => (stateRef.current.playerX = Math.max(8, stateRef.current.playerX - 45))}
-            className="min-h-[48px] flex-1 rounded-2xl bg-slate-100 hover:bg-slate-200 font-black text-xs inline-flex items-center justify-center gap-1 border border-slate-300"
+            type="button"
+            onPointerDown={() => {
+              inputRef.current.left = true;
+            }}
+            onPointerUp={() => {
+              inputRef.current.left = false;
+            }}
+            onPointerLeave={() => {
+              inputRef.current.left = false;
+            }}
+            onPointerCancel={() => {
+              inputRef.current.left = false;
+            }}
+            onClick={() => {
+              stateRef.current.playerX = Math.max(6, stateRef.current.playerX - 38);
+            }}
+            className="min-h-[50px] rounded-2xl bg-slate-100 active:bg-sky-100 hover:bg-slate-200 font-black text-xs inline-flex items-center justify-center gap-1 border-2 border-slate-300 select-none touch-manipulation"
             aria-label="Mover a la izquierda"
           >
-            <ChevronLeft className="w-4 h-4" /> Mover Izquierda (←)
+            <ChevronLeft className="w-4 h-4" /> Izquierda (←)
           </button>
-
-          <div className="px-3.5 py-2.5 rounded-2xl bg-sky-100/80 border border-sky-300 text-sky-900 text-xs font-black inline-flex items-center gap-1.5 shrink-0">
-            <Shield className="w-4 h-4 text-sky-600" />
-            <span>Escudo Automático Activo</span>
-          </div>
 
           <button
-            onClick={() => (stateRef.current.playerX = Math.min(400, stateRef.current.playerX + 45))}
-            className="min-h-[48px] flex-1 rounded-2xl bg-slate-100 hover:bg-slate-200 font-black text-xs inline-flex items-center justify-center gap-1 border border-slate-300"
+            type="button"
+            onPointerDown={() => {
+              inputRef.current.right = true;
+            }}
+            onPointerUp={() => {
+              inputRef.current.right = false;
+            }}
+            onPointerLeave={() => {
+              inputRef.current.right = false;
+            }}
+            onPointerCancel={() => {
+              inputRef.current.right = false;
+            }}
+            onClick={() => {
+              stateRef.current.playerX = Math.min(
+                480 - stateRef.current.playerW - 6,
+                stateRef.current.playerX + 38
+              );
+            }}
+            className="min-h-[50px] rounded-2xl bg-slate-100 active:bg-sky-100 hover:bg-slate-200 font-black text-xs inline-flex items-center justify-center gap-1 border-2 border-slate-300 select-none touch-manipulation"
             aria-label="Mover a la derecha"
           >
-            Mover Derecha (→) <ChevronRight className="w-4 h-4" />
+            Derecha (→) <ChevronRight className="w-4 h-4" />
           </button>
+        </div>
+
+        <div className="flex justify-center">
+          <div className="px-3.5 py-2 rounded-2xl bg-sky-100/80 border border-sky-300 text-sky-900 text-xs font-black inline-flex items-center gap-1.5">
+            <Shield className="w-4 h-4 text-sky-600 shrink-0" />
+            <span>Escudo Automático Activo · Mantén presionado o desliza el dedo en el tablero</span>
+          </div>
         </div>
       </div>
     </div>

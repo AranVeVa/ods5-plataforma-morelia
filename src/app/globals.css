@@ -134,20 +134,35 @@
   border: 2px solid #ffffff !important;
 }
 
-/* Bordes nítidos en alto contraste */
+/* Bordes nítidos en alto contraste conservando distinción visual de estados */
 .high-contrast [class*="border-slate"],
-.high-contrast [class*="border-emerald"],
 .high-contrast [class*="border-blue"],
 .high-contrast [class*="border-indigo"],
 .high-contrast [class*="border-violet"],
-.high-contrast [class*="border-amber"],
-.high-contrast [class*="border-yellow"],
-.high-contrast [class*="border-rose"],
-.high-contrast [class*="border-pink"],
 .high-contrast [class*="border-teal"],
 .high-contrast [class*="border-cyan"],
 .high-contrast [class*="border-white"] {
   border-color: #ffffff !important;
+}
+
+.high-contrast [class*="border-emerald"] {
+  border-color: #6ee7b7 !important;
+}
+
+.high-contrast [class*="border-amber"],
+.high-contrast [class*="border-yellow"] {
+  border-color: #fde047 !important;
+}
+
+.high-contrast [class*="border-rose"],
+.high-contrast [class*="border-pink"] {
+  border-color: #fda4af !important;
+}
+
+.high-contrast [aria-pressed="true"],
+.high-contrast [aria-selected="true"] {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 2px #fde047 !important;
 }
 
 /* Textos de alto contraste (>= 7:1 sobre fondo negro/oscuro) */
@@ -449,12 +464,47 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ===================================================
-   FLIP 3D PARA MEMORAMA
+   FLIP 3D PARA MEMORAMA (Compatible iOS Safari y WebKit)
    =================================================== */
-.perspective-1000 { perspective: 1000px; }
-.transform-style-3d { transform-style: preserve-3d; }
-.backface-hidden { backface-visibility: hidden; }
-.rotate-y-180 { transform: rotateY(180deg); }
+.perspective-1000 {
+  perspective: 1000px;
+  -webkit-perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+.rotate-y-0 {
+  transform: rotateY(0deg);
+}
+
+/* ===================================================
+   CONTROLES DESLIZANTES TÁCTILES (MÓVIL Y TABLETA)
+   =================================================== */
+input[type="range"] {
+  min-height: 32px;
+  touch-action: pan-y;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  cursor: pointer;
+}
 
 /* ===================================================
    SCROLLBAR ESTILIZADO

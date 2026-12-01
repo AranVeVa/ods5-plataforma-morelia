@@ -5,6 +5,7 @@ import { AppProviders } from "@/context/AppProviders";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#4f46e5" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
@@ -15,6 +16,12 @@ export const metadata: Metadata = {
   title: "Plataforma Educativa ODS 5 · Morelia, Michoacán",
   description:
     "Plataforma interactiva y cibersegura bajo Privacy by Design para la educación infantil y juvenil sobre equidad de género (ODS 5) en Morelia, Michoacán.",
+  applicationName: "ODS 5 Morelia",
+  appleWebApp: {
+    capable: true,
+    title: "ODS 5 Morelia",
+    statusBarStyle: "default",
+  },
   keywords: [
     "ODS 5",
     "Equidad de Género",

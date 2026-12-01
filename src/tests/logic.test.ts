@@ -1,8 +1,22 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { TASKS_HIJOS, TASKS_PADRES, evaluateBalance } from "@/content/game2-balanza";
-import { DEFAULT_CARE_FAMILY, calculateCareEconomy, INEGI_CARE_GDP_PCT } from "@/content/game6-valor";
+import {
+  DEFAULT_CARE_FAMILY,
+  calculateCareEconomy,
+  distributeCareEquitably,
+  INEGI_CARE_GDP_PCT,
+} from "@/content/game6-valor";
 import { INITIAL_SALARY_SECTORS, calculateSalaryAudit } from "@/content/game7-salario";
 import { createInitialStoryState, transitionStoryState } from "@/content/game8-circulo";
+import {
+  PROGRESS_STORAGE_KEY,
+  clearProgressFromStorage,
+  createDefaultProgress,
+  loadProgressFromStorage,
+  mergeGameProgress,
+  sanitizeStoredPayload,
+  saveProgressToStorage,
+} from "@/utils/storage";
 
 describe("Lógica Juego 2 — La Balanza del Tiempo", () => {
   it("detecta desequilibrio inicial en las tareas de Hijos (hogar y descanso desparejos)", () => {
@@ -18,7 +32,6 @@ describe("Lógica Juego 2 — La Balanza del Tiempo", () => {
   });
 
   it("detecta que aunque las tareas de hogar estén parejas, si el descanso no lo está, no hay equilibrio", () => {
-    // Si asignamos tareas de hogar iguales pero descanso desigual
     const tasks = [
       { id: "t1", name: "Lavar platos", category: "hogar" as const, hours: 2, effortWeight: 2, assignedTo: "left" as const, icon: "🍽️", description: "" },
       { id: "t2", name: "Barrer", category: "hogar" as const, hours: 2, effortWeight: 2, assignedTo: "right" as const, icon: "🧹", description: "" },
@@ -53,7 +66,6 @@ describe("Lógica Juego 6 — El Valor Invisible (Economía del Cuidado, Empleo 
     expect(summary.nationalGdpReferencePct).toBe(INEGI_CARE_GDP_PCT);
     expect(summary.isEquitable).toBe(false);
     expect(summary.monthlyTotalMxn).toBe(summary.monthlyFemaleMxn + summary.monthlyMaleMxn);
-    // Mamá tiene empleo remunerado fuera (35h) + labores domésticas (40h) = 75h
     expect(summary.femaleOccupiedHours).toBeGreaterThan(summary.maleOccupiedHours);
   });
 
@@ -68,6 +80,16 @@ describe("Lógica Juego 6 — El Valor Invisible (Economía del Cuidado, Empleo 
     expect(summary.femaleCareSharePct).toBe(50);
     expect(summary.maleCareSharePct).toBe(50);
     expect(summary.isEquitable).toBe(true);
+  });
+
+  it("reparte equitativamente los cuidados en familias de 3 y 5 integrantes alcanzando equilibrio real", () => {
+    const family3 = distributeCareEquitably(DEFAULT_CARE_FAMILY.slice(0, 3));
+    const summary3 = calculateCareEconomy(family3, 90);
+    expect(summary3.isEquitable).toBe(true);
+
+    const family5 = distributeCareEquitably(DEFAULT_CARE_FAMILY);
+    const summary5 = calculateCareEconomy(family5, 90);
+    expect(summary5.isEquitable).toBe(true);
   });
 });
 
@@ -101,23 +123,93 @@ describe("Lógica Juego 8 — Máquina de Estados (Círculo de Confianza)", () =
     expect(state.currentNodeId).toBe("dig_start");
     expect(state.supportMeter).toBe(50);
 
-    state = transitionStoryState(state, 0); // decisión protectora
+    state = transitionStoryState(state, 0);
     expect(state.currentNodeId).toBe("dig_support");
     expect(state.supportMeter).toBe(75);
 
-    state = transitionStoryState(state, 0); // canalización institucional
+    state = transitionStoryState(state, 0);
     expect(state.currentNodeId).toBe("dig_safe");
     expect(state.supportMeter).toBe(100);
   });
 
   it("permite rectificar después de una decisión pasiva inicial", () => {
     let state = createInitialStoryState("noviazgo");
-    state = transitionStoryState(state, 1); // normalizar celos
+    state = transitionStoryState(state, 1);
     expect(state.currentNodeId).toBe("nov_normalize");
     expect(state.supportMeter).toBe(30);
 
-    state = transitionStoryState(state, 0); // rectificar con empatía
+    state = transitionStoryState(state, 0);
     expect(state.currentNodeId).toBe("nov_reflexive");
     expect(state.supportMeter).toBe(55);
+  });
+});
+
+describe("Persistencia local segura (Privacy by Design)", () => {
+  const originalWindow = globalThis.window;
+
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, val: string) => {
+        store.set(key, val);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    };
+    Object.defineProperty(globalThis, "window", {
+      value: { localStorage: mockStorage },
+      configurable: true,
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, "window", {
+      value: originalWindow,
+      configurable: true,
+    });
+  });
+
+  it("conserva la mejor calificación histórica de estrellas al rejugar un nivel", () => {
+    let progress = createDefaultProgress();
+    progress = mergeGameProgress(progress, "semaforo", 3, 1000);
+    expect(progress.semaforo.stars).toBe(3);
+
+    // Rejugar con menos estrellas no debe borrar las 3 ya conseguidas
+    progress = mergeGameProgress(progress, "semaforo", 1, 2000);
+    expect(progress.semaforo.stars).toBe(3);
+  });
+
+  it("sanitiza datos corruptos o de versiones previas sin fallar", () => {
+    const sanitized = sanitizeStoredPayload({
+      progress: { semaforo: { stars: 99 }, balanza: { stars: -2 } },
+      selectedAgeGroup: "valor-invalido",
+      badges: [{ id: "guardian", earnedAt: 12345 }, { id: 42 }],
+    });
+    expect(sanitized.progress.semaforo.stars).toBe(3);
+    expect(sanitized.progress.balanza.stars).toBe(0);
+    expect(sanitized.selectedAgeGroup).toBeNull();
+    expect(sanitized.hasSeenIntro).toBe(true);
+    expect(sanitized.badges).toEqual([{ id: "guardian", earnedAt: 12345 }]);
+  });
+
+  it("guarda, recupera y elimina progreso local en localStorage", () => {
+    const payload = sanitizeStoredPayload({
+      progress: mergeGameProgress(createDefaultProgress(), "memorama", 2, 5000),
+      selectedAgeGroup: "infantil",
+      hasSeenIntro: true,
+      savedAt: 5000,
+    });
+
+    expect(saveProgressToStorage(payload)).toBe(true);
+    const loaded = loadProgressFromStorage();
+    expect(loaded.storageAvailable).toBe(true);
+    expect(loaded.payload?.progress.memorama.stars).toBe(2);
+    expect(loaded.payload?.selectedAgeGroup).toBe("infantil");
+
+    expect(clearProgressFromStorage()).toBe(true);
+    expect(globalThis.window.localStorage.getItem(PROGRESS_STORAGE_KEY)).toBeNull();
+    expect(loadProgressFromStorage().payload).toBeNull();
   });
 });

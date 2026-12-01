@@ -253,18 +253,36 @@ function SemaforoGameplay({
   React.useEffect(() => {
     return () => {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignorar si speechSynthesis no está disponible
+        }
       }
     };
   }, []);
 
-  const speak = (text: string) => {
-    if (!readAloud || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "es-MX";
-    window.speechSynthesis.speak(u);
-  };
+  const speak = React.useCallback(
+    (text: string, force: boolean = false) => {
+      if (!force && !readAloud) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "es-MX";
+        window.speechSynthesis.speak(u);
+      } catch {
+        // Ignorar fallos de voz en navegadores restringidos
+      }
+    },
+    [readAloud]
+  );
+
+  React.useEffect(() => {
+    if (readAloud && step === "missions" && current && chosenColor === null) {
+      speak(`${current.title}. ${current.situation}`, true);
+    }
+  }, [readAloud, step, idx, current, chosenColor, speak]);
 
   const handleChooseColor = (color: TrafficColor) => {
     if (chosenColor !== null || step !== "missions") return;
@@ -340,10 +358,10 @@ function SemaforoGameplay({
   const isAnswerCorrect = chosenColor === current?.correctColor;
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-emerald-200 shadow-xl p-5 sm:p-8 space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-emerald-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       {/* Barra superior del juego */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-slate-100">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-black">
             {step === "missions"
               ? `Misión ${idx + 1} de ${missions.length}`
@@ -356,8 +374,9 @@ function SemaforoGameplay({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => {
               playClick();
               setReadAloud((v) => !v);
@@ -369,25 +388,36 @@ function SemaforoGameplay({
             }`}
           >
             <Volume2 className="w-4 h-4" />
-            {readAloud ? "Voz Activa" : "Activar Voz"}
+            {readAloud ? "Voz Automática ON" : "Voz Automática"}
           </button>
 
           <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
             <button
+              type="button"
               onClick={() => setStep("missions")}
-              className={`px-2.5 py-1.5 rounded-lg ${
+              className={`min-h-[36px] px-2.5 py-1 rounded-lg ${
                 step === "missions" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
               }`}
             >
               🚦 Misiones
             </button>
             <button
+              type="button"
               onClick={() => setStep("bodymap")}
-              className={`px-2.5 py-1.5 rounded-lg ${
+              className={`min-h-[36px] px-2.5 py-1 rounded-lg ${
                 step === "bodymap" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
               }`}
             >
               🧍 Cuerpo
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep("trusted")}
+              className={`min-h-[36px] px-2.5 py-1 rounded-lg ${
+                step === "trusted" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
+              }`}
+            >
+              🤝 Ayuda
             </button>
           </div>
         </div>
@@ -396,31 +426,35 @@ function SemaforoGameplay({
       {/* PASO 1: MISIONES */}
       {step === "missions" && (
         <div className={`space-y-5 ${shakeWrong ? "animate-shake" : ""}`}>
-          {/* Tarjeta arrastrable de situación */}
+          {/* Tarjeta de situación */}
           <div
             draggable={chosenColor === null}
             onDragStart={(e) => e.dataTransfer.setData("text/plain", String(current.id))}
-            className="rounded-3xl border-2 border-slate-200 bg-gradient-to-br from-slate-50 to-white p-5 shadow-sm grid grid-cols-1 md:grid-cols-[200px_1fr] gap-5 items-center cursor-grab active:cursor-grabbing"
+            className="rounded-3xl border-2 border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 sm:gap-5 items-center md:cursor-grab md:active:cursor-grabbing"
           >
             <SituationIllustration sceneType={current.sceneType} />
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-lg sm:text-xl font-display font-black text-slate-900">
                   {current.title}
                 </h3>
                 <button
-                  onClick={() => speak(`${current.title}. ${current.situation}`)}
-                  className="min-h-[36px] px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold inline-flex items-center gap-1"
-                  aria-label="Escuchar situación"
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    speak(`${current.title}. ${current.situation}`, true);
+                  }}
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-black inline-flex items-center gap-1.5"
+                  aria-label="Escuchar situación en voz alta"
                 >
-                  <Volume2 className="w-3.5 h-3.5" /> Escuchar
+                  <Volume2 className="w-4 h-4" /> Escuchar
                 </button>
               </div>
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 {current.situation}
               </p>
               <p className="text-[11px] font-bold text-slate-600">
-                Arrastra esta situación hacia el color correcto del semáforo o presiona un botón (teclas 1, 2 o 3).
+                Toca el color correcto del semáforo (también puedes arrastrar la tarjeta en computadora o usar teclas 1, 2 o 3).
               </p>
             </div>
           </div>
@@ -572,7 +606,7 @@ function SemaforoGameplay({
                 <p className="text-xs text-slate-700 leading-relaxed">{zoneDetail.examples}</p>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                 <span className="text-xs font-bold text-slate-500">
                   Zonas exploradas: {inspectedZones.length} de {BODY_ZONES_INFO.length}
                 </span>
@@ -586,7 +620,7 @@ function SemaforoGameplay({
                   icon={<ArrowRight className="w-4 h-4" />}
                   iconPosition="right"
                 >
-                  Mini-escena final: ¿A quién cuento?
+                  Paso 3: ¿A quién le cuento?
                 </Button3D>
               </div>
             </div>

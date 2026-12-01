@@ -8,6 +8,7 @@ import {
   DEFAULT_CARE_FAMILY,
   CareFamilyMember,
   calculateCareEconomy,
+  distributeCareEquitably,
   INEGI_CARE_GDP_PCT,
   INEGI_FEMALE_SHARE_PCT,
   VALOR_TUTORIAL,
@@ -144,18 +145,7 @@ function ValorGameplay({
 
   const handleAutoBalance = () => {
     playPowerup();
-    const n = members.length;
-    const eachCocina = Math.round(summary.cocinaTotal / n);
-    const eachLimpieza = Math.round(summary.limpiezaTotal / n);
-    const eachCuidados = Math.round(summary.cuidadosTotal / n);
-    setMembers((prev) =>
-      prev.map((m) => ({
-        ...m,
-        cocinaHours: eachCocina,
-        limpiezaHours: eachLimpieza,
-        cuidadosHours: eachCuidados,
-      }))
-    );
+    setMembers((prev) => distributeCareEquitably(prev));
   };
 
   const handleFinish = () => {
@@ -207,7 +197,7 @@ function ValorGameplay({
   };
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-teal-200 shadow-xl p-5 sm:p-8 space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-teal-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       {/* Encabezado sin citas académicas visuales */}
       <div className="rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-blue-900 text-white p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-1">

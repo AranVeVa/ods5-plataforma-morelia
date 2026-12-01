@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useCallback, useEffect, ReactNode } from "react";
+import React, { useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { SoundProvider } from "@/context/SoundContext";
 import { ProgressProvider } from "@/context/ProgressContext";
 
@@ -28,6 +28,7 @@ function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [highContrast, setHighContrast] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
+  const isHydratedRef = useRef(false);
 
   // Detectar preferencias guardadas localmente o del sistema operativo al montar (compatible con SSR)
   useEffect(() => {
@@ -56,6 +57,7 @@ function AccessibilityProvider({ children }: { children: ReactNode }) {
         // Ignorar datos inválidos
       }
 
+      isHydratedRef.current = true;
       setLargeText(nextLarge);
       setHighContrast(nextContrast);
       setReducedMotion(nextMotion);
@@ -68,35 +70,31 @@ function AccessibilityProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!isHydratedRef.current || typeof window === "undefined") return;
+    document.documentElement.classList.toggle("large-text", largeText);
+    document.documentElement.classList.toggle("high-contrast", highContrast);
+    document.documentElement.classList.toggle("reduce-motion", reducedMotion);
+    saveA11yPrefs({ largeText, highContrast, reducedMotion });
+  }, [largeText, highContrast, reducedMotion]);
+
   const toggleLargeText = useCallback(() => {
-    setLargeText((v) => {
-      const next = !v;
-      document.documentElement.classList.toggle("large-text", next);
-      saveA11yPrefs({ largeText: next, highContrast, reducedMotion });
-      setLiveAnnouncement(next ? "Texto grande activado" : "Texto grande desactivado");
-      return next;
-    });
-  }, [highContrast, reducedMotion]);
+    const next = !largeText;
+    setLargeText(next);
+    setLiveAnnouncement(next ? "Texto grande activado" : "Texto grande desactivado");
+  }, [largeText]);
 
   const toggleHighContrast = useCallback(() => {
-    setHighContrast((v) => {
-      const next = !v;
-      document.documentElement.classList.toggle("high-contrast", next);
-      saveA11yPrefs({ largeText, highContrast: next, reducedMotion });
-      setLiveAnnouncement(next ? "Modo alto contraste activado" : "Modo alto contraste desactivado");
-      return next;
-    });
-  }, [largeText, reducedMotion]);
+    const next = !highContrast;
+    setHighContrast(next);
+    setLiveAnnouncement(next ? "Modo alto contraste activado" : "Modo alto contraste desactivado");
+  }, [highContrast]);
 
   const toggleReducedMotion = useCallback(() => {
-    setReducedMotion((v) => {
-      const next = !v;
-      document.documentElement.classList.toggle("reduce-motion", next);
-      saveA11yPrefs({ largeText, highContrast, reducedMotion: next });
-      setLiveAnnouncement(next ? "Movimiento reducido activado" : "Movimiento reducido desactivado");
-      return next;
-    });
-  }, [largeText, highContrast]);
+    const next = !reducedMotion;
+    setReducedMotion(next);
+    setLiveAnnouncement(next ? "Movimiento reducido activado" : "Movimiento reducido desactivado");
+  }, [reducedMotion]);
 
   return (
     <AccessibilityContext.Provider

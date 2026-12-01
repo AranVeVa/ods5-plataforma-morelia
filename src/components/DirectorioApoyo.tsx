@@ -117,12 +117,34 @@ export default function DirectorioApoyo({ compact = false }: { compact?: boolean
   const [filter, setFilter] = useState<"todos" | "nacional" | "estatal" | "municipal">("todos");
   const { playClick } = useSound();
 
-  const handleCopy = (id: string, phone: string) => {
+  const handleCopy = async (id: string, phone: string) => {
     playClick();
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(phone);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(phone);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+        return;
+      }
+    } catch {
+      // Continuar al respaldo compatible con navegadores móviles restringidos
+    }
+    if (typeof document !== "undefined") {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = phone;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
+      } catch {
+        // Sin acceso al portapapeles
+      }
     }
   };
 
@@ -152,11 +174,9 @@ export default function DirectorioApoyo({ compact = false }: { compact?: boolean
       >
         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div className="text-xs leading-relaxed">
-          <strong>Aviso institucional:</strong> Los números telefónicos, extensiones y domicilios de apoyo
-          en Morelia y a nivel nacional corresponden a directorios públicos de referencia.{" "}
-          <span className="underline font-bold">
-            Verifica la vigencia y horarios actualizados de cada línea antes de publicar esta plataforma en producción escolar.
-          </span>
+          <strong>Referencia institucional:</strong> Los números telefónicos, extensiones y domicilios de apoyo
+          en Morelia y a nivel nacional corresponden a directorios públicos oficiales. Ante una emergencia
+          inmediata, marca siempre directamente al <strong>911</strong>.
         </div>
       </div>
 

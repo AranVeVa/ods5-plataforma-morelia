@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Clock, Flame, Volume2, RotateCcw, Sparkles, Timer } from "lucide-react";
 import GameShell, { DifficultyLevel } from "@/components/common/GameShell";
 import Button3D from "@/components/common/Button3D";
@@ -20,7 +20,7 @@ interface MemoryCard {
   isMatched: boolean;
 }
 
-/** Retrato SVG estilizado único por pionera mexicana/michoacana (sin fotos externas) */
+/** Retrato SVG estilizado único por pionera mexicana y michoacana (sin fotos externas) */
 function LeaderPortrait({ leaderId }: { leaderId: string }) {
   const styles: Record<string, { bg: string; skin: string; hair: string; outfit: string; prop: string }> = {
     katya: { bg: "#dbeafe", skin: "#e6b89c", hair: "#1e1b4b", outfit: "#f8fafc", prop: "🚀" },
@@ -35,15 +35,11 @@ function LeaderPortrait({ leaderId }: { leaderId: string }) {
   const s = styles[leaderId] ?? styles.katya;
 
   return (
-    <svg viewBox="0 0 90 90" className="w-14 h-14 sm:w-20 sm:h-20 mx-auto shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 90 90" className="w-11 h-11 xs:w-12 xs:h-12 sm:w-20 sm:h-20 mx-auto shrink-0" aria-hidden="true">
       <circle cx="45" cy="45" r="42" fill={s.bg} />
-      {/* Cabello trasero */}
       <circle cx="45" cy="36" r="21" fill={s.hair} />
-      {/* Hombros / atuendo */}
       <path d="M 18 80 Q 45 58 72 80 Z" fill={s.outfit} stroke="#cbd5e1" strokeWidth="1.5" />
-      {/* Rostro */}
       <circle cx="45" cy="39" r="15" fill={s.skin} />
-      {/* Detalle cultural para Frida o Katya */}
       {leaderId === "frida" && (
         <>
           <circle cx="35" cy="22" r="4.5" fill="#f43f5e" />
@@ -55,11 +51,9 @@ function LeaderPortrait({ leaderId }: { leaderId: string }) {
       {leaderId === "katya" && (
         <circle cx="45" cy="39" r="20" fill="none" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="5 3" />
       )}
-      {/* Ojos y sonrisa */}
       <circle cx="40" cy="38" r="2" fill="#1e293b" />
       <circle cx="50" cy="38" r="2" fill="#1e293b" />
       <path d="M 40 44 Q 45 48 50 44" stroke="#9a3412" strokeWidth="2" fill="none" strokeLinecap="round" />
-      {/* Insignia temática */}
       <circle cx="70" cy="70" r="13" fill="#ffffff" stroke="#e2e8f0" strokeWidth="2" />
       <text x="70" y="75" textAnchor="middle" fontSize="13">{s.prop}</text>
     </svg>
@@ -104,7 +98,38 @@ function MemoramaGameplay({
   const [running, setRunning] = useState(false);
   const [capsule, setCapsule] = useState<FemaleLeader | null>(null);
 
+  const timeoutsRef = useRef<number[]>([]);
+  const completedRef = useRef<boolean>(false);
+
+  const clearPendingTimeouts = useCallback(() => {
+    timeoutsRef.current.forEach((id) => window.clearTimeout(id));
+    timeoutsRef.current = [];
+  }, []);
+
+  const scheduleTimeout = useCallback((fn: () => void, delayMs: number) => {
+    const id = window.setTimeout(() => {
+      timeoutsRef.current = timeoutsRef.current.filter((item) => item !== id);
+      fn();
+    }, delayMs);
+    timeoutsRef.current.push(id);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearPendingTimeouts();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignorar
+        }
+      }
+    };
+  }, [clearPendingTimeouts]);
+
   const initDeck = useCallback(() => {
+    clearPendingTimeouts();
+    completedRef.current = false;
     setCards(buildShuffledDeck(targetPairs));
     setFlipped([]);
     setMatchedCount(0);
@@ -115,11 +140,11 @@ function MemoramaGameplay({
     setSeconds(0);
     setRunning(false);
     setCapsule(null);
-  }, [targetPairs]);
+  }, [targetPairs, clearPendingTimeouts]);
 
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => {
+    const t = window.setInterval(() => {
       setSeconds((s) => {
         const next = s + 1;
         if (timedMode && next >= timedLimit) {
@@ -128,13 +153,15 @@ function MemoramaGameplay({
         return next;
       });
     }, 1000);
-    return () => clearInterval(t);
+    return () => window.clearInterval(t);
   }, [running, timedMode, timedLimit]);
 
   const timeExpired = timedMode && seconds >= timedLimit && matchedCount < targetPairs;
 
   useEffect(() => {
-    if (timeExpired) {
+    if (timeExpired && !completedRef.current) {
+      completedRef.current = true;
+      clearPendingTimeouts();
       onComplete(
         matchedCount >= Math.ceil(targetPairs / 2) ? 1 : 0,
         score,
@@ -142,10 +169,27 @@ function MemoramaGameplay({
         `¡Se acabó el tiempo! Descubriste ${matchedCount} de ${targetPairs} pioneras mexicanas. ¡Inténtalo de nuevo!`
       );
     }
-  }, [timeExpired, matchedCount, targetPairs, score, onComplete]);
+  }, [timeExpired, matchedCount, targetPairs, score, onComplete, clearPendingTimeouts]);
+
+  const handleToggleTimedMode = () => {
+    playClick();
+    const nextTimed = !timedMode;
+    setTimedMode(nextTimed);
+    if (nextTimed && seconds >= timedLimit) {
+      setSeconds(0);
+    }
+  };
 
   const handleCardClick = (index: number) => {
-    if (timeExpired || cards[index].isFlipped || cards[index].isMatched || flipped.length === 2) return;
+    if (
+      completedRef.current ||
+      timeExpired ||
+      cards[index].isFlipped ||
+      cards[index].isMatched ||
+      flipped.length === 2
+    ) {
+      return;
+    }
     if (!running) setRunning(true);
 
     playFlip();
@@ -157,46 +201,50 @@ function MemoramaGameplay({
     setFlipped(nextFlipped);
 
     if (nextFlipped.length === 2) {
-      setMoves((m) => m + 1);
+      const nextMoves = moves + 1;
+      setMoves(nextMoves);
       const [i1, i2] = nextFlipped;
       const c1 = updated[i1];
       const c2 = updated[i2];
 
       if (c1.leaderId === c2.leaderId) {
-        setTimeout(() => {
+        scheduleTimeout(() => {
+          if (completedRef.current) return;
           playCorrect();
           const newCombo = combo + 1;
           const gained = 100 + (newCombo - 1) * 50;
           const nextScore = score + gained;
           const nextMatched = matchedCount + 1;
+          const bestCombo = Math.max(maxCombo, newCombo);
 
           setCards((prev) =>
             prev.map((c, idx) => (idx === i1 || idx === i2 ? { ...c, isMatched: true } : c))
           );
           setFlipped([]);
           setCombo(newCombo);
-          setMaxCombo((mc) => Math.max(mc, newCombo));
+          setMaxCombo(bestCombo);
           setScore(nextScore);
           setMatchedCount(nextMatched);
           setCapsule(c1.leader);
 
           if (nextMatched === targetPairs) {
             setRunning(false);
+            completedRef.current = true;
             const maxPossible = targetPairs * 150;
             const stars: 0 | 1 | 2 | 3 =
-              moves <= targetPairs + 3 ? 3 : moves <= targetPairs * 2 ? 2 : 1;
-            setTimeout(() => {
+              nextMoves <= targetPairs + 3 ? 3 : nextMoves <= targetPairs * 2 ? 2 : 1;
+            scheduleTimeout(() => {
               onComplete(
                 stars,
                 nextScore,
                 maxPossible,
-                `¡Completaste el tablero de ${targetPairs} pioneras en ${moves + 1} intentos con combo máximo x${Math.max(maxCombo, newCombo)}!`
+                `¡Completaste el tablero de ${targetPairs} pioneras en ${nextMoves} intentos con combo máximo x${bestCombo}!`
               );
-            }, 900);
+            }, 850);
           }
         }, 280);
       } else {
-        setTimeout(() => {
+        scheduleTimeout(() => {
           playAlert();
           setCombo(0);
           setCards((prev) =>
@@ -208,27 +256,27 @@ function MemoramaGameplay({
     }
   };
 
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
   const speakLeader = (leader: FemaleLeader) => {
     playClick();
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(
-      `${leader.name}. ${leader.role}. ${leader.achievement}. Dato curioso: ${leader.funFact}`
-    );
-    u.lang = "es-MX";
-    window.speechSynthesis.speak(u);
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(
+        `${leader.name}. ${leader.role}. ${leader.achievement}. Dato curioso: ${leader.funFact}`
+      );
+      u.lang = "es-MX";
+      window.speechSynthesis.speak(u);
+    } catch {
+      // Ignorar si speechSynthesis no está disponible
+    }
   };
 
   const gridColsClass =
-    difficulty === "facil" ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 sm:grid-cols-4";
+    difficulty === "facil"
+      ? "grid-cols-2 xs:grid-cols-3"
+      : difficulty === "normal"
+      ? "grid-cols-3 sm:grid-cols-4"
+      : "grid-cols-4";
 
   const remaining = Math.max(0, timedLimit - seconds);
   const displayTime = timedMode ? remaining : seconds;
@@ -236,15 +284,15 @@ function MemoramaGameplay({
   const secs = displayTime % 60;
 
   return (
-    <div className="bg-white rounded-4xl border-2 border-amber-200 shadow-xl p-5 sm:p-8 space-y-6">
+    <div className="bg-white rounded-4xl border-2 border-amber-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
       {/* HUD */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 text-xs font-black">
             Parejas: {matchedCount}/{targetPairs}
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">
-            Movimientos: {moves}
+            Intentos: {moves}
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-black inline-flex items-center gap-1">
             <Clock className="w-3.5 h-3.5" />
@@ -257,12 +305,10 @@ function MemoramaGameplay({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => {
-              playClick();
-              setTimedMode((v) => !v);
-            }}
+            type="button"
+            onClick={handleToggleTimedMode}
             className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 ${
               timedMode
                 ? "bg-rose-600 text-white border-rose-700"
@@ -274,6 +320,7 @@ function MemoramaGameplay({
           </button>
 
           <button
+            type="button"
             onClick={() => {
               playClick();
               initDeck();
@@ -289,8 +336,8 @@ function MemoramaGameplay({
       {capsule && (
         <div className="rounded-3xl border-2 border-purple-300 bg-gradient-to-r from-purple-50 to-pink-50 p-4 flex flex-col sm:flex-row items-center gap-4 animate-scaleUp">
           <LeaderPortrait leaderId={capsule.id} />
-          <div className="flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex-1 space-y-1 text-center sm:text-left">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <span className="text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-purple-600 text-white">
                 {capsule.area}
               </span>
@@ -316,13 +363,14 @@ function MemoramaGameplay({
         </div>
       )}
 
-      {/* Tablero 3D CSS */}
-      <div className={`grid ${gridColsClass} gap-3 sm:gap-4`}>
+      {/* Tablero 3D CSS responsivo */}
+      <div className={`grid ${gridColsClass} gap-2 xs:gap-2.5 sm:gap-4`}>
         {cards.map((card, i) => {
           const revealed = card.isFlipped || card.isMatched;
           return (
             <button
               key={card.uid}
+              type="button"
               onClick={() => handleCardClick(i)}
               disabled={card.isMatched}
               aria-label={
@@ -330,35 +378,35 @@ function MemoramaGameplay({
                   ? `Carta descubierta: ${card.leader.name}`
                   : `Carta oculta número ${i + 1}`
               }
-              className="perspective-1000 h-40 sm:h-44 w-full text-left focus-visible:ring-4 rounded-2xl"
+              className="perspective-1000 h-28 xs:h-32 sm:h-44 w-full text-left focus-visible:ring-4 rounded-2xl"
             >
               <div
                 className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${
-                  revealed ? "rotate-y-180" : ""
+                  revealed ? "rotate-y-180" : "rotate-y-0"
                 }`}
               >
                 {/* Reverso */}
-                <div className="absolute inset-0 backface-hidden rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-600 via-indigo-600 to-fuchsia-600 text-white flex flex-col items-center justify-center shadow-md hover:shadow-lg">
-                  <span className="text-3xl font-black">5</span>
-                  <span className="text-[11px] font-bold tracking-wider uppercase opacity-90 mt-1">
+                <div className="absolute inset-0 backface-hidden rotate-y-0 rounded-2xl border-2 border-purple-300 bg-gradient-to-br from-purple-600 via-indigo-600 to-fuchsia-600 text-white flex flex-col items-center justify-center shadow-md hover:shadow-lg p-1">
+                  <span className="text-2xl sm:text-3xl font-black">5</span>
+                  <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase opacity-90 mt-0.5 sm:mt-1">
                     Pioneras
                   </span>
                 </div>
 
                 {/* Frente */}
                 <div
-                  className={`absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border-2 p-2.5 flex flex-col items-center justify-between text-center shadow-md ${
+                  className={`absolute inset-0 backface-hidden rotate-y-180 rounded-2xl border-2 p-1.5 sm:p-2.5 flex flex-col items-center justify-between text-center shadow-md ${
                     card.isMatched
                       ? "bg-emerald-50 border-emerald-400"
                       : "bg-white border-purple-300"
                   }`}
                 >
                   <LeaderPortrait leaderId={card.leaderId} />
-                  <div>
-                    <p className="text-xs font-black text-slate-900 leading-tight line-clamp-2">
+                  <div className="w-full min-w-0">
+                    <p className="text-[10px] sm:text-xs font-black text-slate-900 leading-tight line-clamp-2">
                       {card.leader.name}
                     </p>
-                    <p className="text-[10px] font-bold text-purple-700 mt-0.5">
+                    <p className="hidden xs:block text-[9px] sm:text-[10px] font-bold text-purple-700 mt-0.5 truncate">
                       {card.leader.area}
                     </p>
                   </div>
