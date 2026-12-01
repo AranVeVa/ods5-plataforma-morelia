@@ -258,7 +258,7 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
           <div className="flex flex-col items-center justify-center bg-white/85 rounded-3xl p-4 sm:p-5 border-2 border-white shadow-sm mx-auto md:mx-0">
             <Mascot expression={slide.mascotExpr} size={110} animate={true} />
             <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-black text-emerald-900 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-              <MapPin className="w-3 h-3" /> Morelia · UVAQ
+              <MapPin className="w-3 h-3" /> Morelia, Mich.
             </span>
           </div>
 

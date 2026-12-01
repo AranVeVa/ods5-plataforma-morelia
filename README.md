@@ -19,7 +19,7 @@
 
 ## 1. Razón de ser y justificación del programa
 
-La **Plataforma Educativa ODS 5 · Morelia, Michoacán** es una aplicación web de acceso abierto y código libre desarrollada en la **Universidad Vasco de Quiroga (UVAQ)** dentro de la asignatura **Desarrollo Sustentable** (Séptimo Semestre de la Licenciatura en Ingeniería en Sistemas y Seguridad Informática).
+La **Plataforma Educativa ODS 5 · Morelia, Michoacán** es una aplicación web de acceso abierto y código libre diseñada desde la **Ingeniería en Sistemas y Seguridad Informática** para impulsar el **Desarrollo Sustentable** y la prevención primaria de la violencia de género en la comunidad.
 
 Su propósito central es atender la **prevención primaria y socioemocional** en niñas, niños y adolescentes antes de que los estereotipos de género, la distribución desigual del cuidado y la normalización de las violencias se consoliden en la vida adulta. En lugar de limitar la educación cívica a documentos técnicos o reglamentos diseñados únicamente para personas adultas, este sistema traduce conceptos clave de derechos humanos, consentimiento, autonomía corporal, corresponsabilidad doméstica y justicia laboral en **8 experiencias lúdicas interactivas** organizadas en tres niveles de edad (**6 a 9 años**, **10 a 13 años** y **14+ años**), además de un **Modo Libre / Docente**.
 
@@ -193,11 +193,8 @@ El repositorio incluye el flujo automatizado `.github/workflows/deploy-pages.yml
 
 ---
 
-## 8. Créditos académicos y licencia
+## 8. Autoría y licencia
 
-- **Institución:** Universidad Vasco de Quiroga (UVAQ) — Facultad de Ingeniería y Ciencias Computacionales
-- **Programa educativo:** Licenciatura en Ingeniería en Sistemas y Seguridad Informática (Séptimo Semestre)
-- **Asignatura:** Desarrollo Sustentable
-- **Docente:** Mtra. Liliana Vizcaíno Monroy
 - **Autora:** Arantza Venegas Valencia
-- **Destino y licencia:** Proyecto educativo de acceso abierto y código libre para escuelas, docentes, familias y comunidad de Morelia, Michoacán.
+- **Área técnica y enfoque:** Ingeniería en Sistemas, Seguridad Informática y Desarrollo Sustentable
+- **Destino y licencia:** Proyecto educativo independiente de acceso abierto y código libre para escuelas, docentes, familias y comunidad de Morelia, Michoacán.

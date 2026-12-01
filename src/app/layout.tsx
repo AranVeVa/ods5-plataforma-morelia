@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     "Green IT",
     "WCAG 2.1",
   ],
-  authors: [{ name: "Arantza Venegas Valencia · UVAQ · Desarrollo Sustentable" }],
+  authors: [{ name: "Arantza Venegas Valencia · Desarrollo Sustentable" }],
 };
 
 export default function RootLayout({
