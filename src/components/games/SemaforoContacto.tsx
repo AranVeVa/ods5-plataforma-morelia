@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import {
   Volume2,
+  VolumeX,
   CheckCircle2,
   ShieldAlert,
   ArrowRight,
@@ -250,17 +251,21 @@ function SemaforoGameplay({
   const current = missions[idx];
   const zoneDetail = BODY_ZONES_INFO.find((z) => z.id === selectedZone)!;
 
+  const stopSpeech = React.useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignorar si speechSynthesis no está disponible
+      }
+    }
+  }, []);
+
   React.useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // Ignorar si speechSynthesis no está disponible
-        }
-      }
+      stopSpeech();
     };
-  }, []);
+  }, [stopSpeech]);
 
   const speak = React.useCallback(
     (text: string, force: boolean = false) => {
@@ -279,10 +284,41 @@ function SemaforoGameplay({
   );
 
   React.useEffect(() => {
-    if (readAloud && step === "missions" && current && chosenColor === null) {
-      speak(`${current.title}. ${current.situation}`, true);
+    if (!readAloud) return;
+    if (step === "missions" && current) {
+      if (chosenColor === null) {
+        speak(
+          `Misión ${idx + 1}. ${current.title}. ${current.situation}. Elige Verde, Amarillo o Rojo.`,
+          true
+        );
+      }
+    } else if (step === "bodymap") {
+      speak(
+        `Mapa corporal respetuoso. Toca cada zona para conocer tus límites. ${zoneDetail.label}. ${zoneDetail.rule}`,
+        true
+      );
+    } else if (step === "trusted") {
+      speak(
+        "¿A quién le cuentas si un secreto te incomoda? Elige una opción en pantalla.",
+        true
+      );
     }
-  }, [readAloud, step, idx, current, chosenColor, speak]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readAloud, step, idx]);
+
+  const handleToggleAutoVoice = () => {
+    playClick();
+    setReadAloud((prev) => {
+      const next = !prev;
+      if (!next) {
+        stopSpeech();
+      } else if (step === "missions" && current && chosenColor !== null) {
+        const prefix = chosenColor === current.correctColor ? "Excelente." : "Casi.";
+        speak(`${prefix} ${current.explanation}. Axo dice: ${current.axoTip}`, true);
+      }
+      return next;
+    });
+  };
 
   const handleChooseColor = (color: TrafficColor) => {
     if (chosenColor !== null || step !== "missions") return;
@@ -292,12 +328,12 @@ function SemaforoGameplay({
     if (isRight) {
       playCorrect();
       setScore((s) => s + 100);
-      speak(current.explanation);
+      speak(`¡Excelente! ${current.explanation}. Axo dice: ${current.axoTip}`);
     } else {
       playAlert();
       setShakeWrong(true);
       setTimeout(() => setShakeWrong(false), 450);
-      speak(`Casi. ${current.explanation}`);
+      speak(`Casi. ${current.explanation}. Axo dice: ${current.axoTip}`);
     }
   };
 
@@ -327,6 +363,10 @@ function SemaforoGameplay({
     if (!inspectedZones.includes(id)) {
       setInspectedZones((prev) => [...prev, id]);
     }
+    const zone = BODY_ZONES_INFO.find((z) => z.id === id);
+    if (zone) {
+      speak(`${zone.label}. ${zone.rule}. ${zone.examples}`);
+    }
   };
 
   const handleTrustedSelect = (optionId: string) => {
@@ -337,6 +377,9 @@ function SemaforoGameplay({
       playCorrect();
     } else {
       playAlert();
+    }
+    if (found) {
+      speak(`${found.name}. ${found.feedback}`);
     }
   };
 
@@ -377,47 +420,51 @@ function SemaforoGameplay({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              playClick();
-              setReadAloud((v) => !v);
-            }}
+            onClick={handleToggleAutoVoice}
+            aria-pressed={readAloud}
             className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 ${
               readAloud
                 ? "bg-indigo-600 text-white border-indigo-700"
-                : "bg-slate-50 text-slate-700 border-slate-200"
+                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
             }`}
           >
-            <Volume2 className="w-4 h-4" />
+            {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             {readAloud ? "Voz Automática ON" : "Voz Automática"}
           </button>
 
-          <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+          <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold" role="tablist" aria-label="Pasos del juego">
             <button
               type="button"
+              role="tab"
+              aria-selected={step === "missions"}
               onClick={() => setStep("missions")}
               className={`min-h-[36px] px-2.5 py-1 rounded-lg ${
                 step === "missions" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
               }`}
             >
-              🚦 Misiones
+              <span aria-hidden="true">🚦 </span>Misiones
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={step === "bodymap"}
               onClick={() => setStep("bodymap")}
               className={`min-h-[36px] px-2.5 py-1 rounded-lg ${
                 step === "bodymap" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
               }`}
             >
-              🧍 Cuerpo
+              <span aria-hidden="true">🧍 </span>Cuerpo
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={step === "trusted"}
               onClick={() => setStep("trusted")}
               className={`min-h-[36px] px-2.5 py-1 rounded-lg ${
                 step === "trusted" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"
               }`}
             >
-              🤝 Ayuda
+              <span aria-hidden="true">🤝 </span>Ayuda
             </button>
           </div>
         </div>
@@ -434,22 +481,9 @@ function SemaforoGameplay({
           >
             <SituationIllustration sceneType={current.sceneType} />
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg sm:text-xl font-display font-black text-slate-900">
-                  {current.title}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    speak(`${current.title}. ${current.situation}`, true);
-                  }}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-black inline-flex items-center gap-1.5"
-                  aria-label="Escuchar situación en voz alta"
-                >
-                  <Volume2 className="w-4 h-4" /> Escuchar
-                </button>
-              </div>
+              <h3 className="text-lg sm:text-xl font-display font-black text-slate-900">
+                {current.title}
+              </h3>
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
                 {current.situation}
               </p>
@@ -507,9 +541,9 @@ function SemaforoGameplay({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-2xl">{btn.emoji}</span>
+                    <span className="text-2xl" aria-hidden="true">{btn.emoji}</span>
                     {chosenColor !== null && isTrue && (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-700" aria-hidden="true" />
                     )}
                   </div>
                   <div>
@@ -524,6 +558,8 @@ function SemaforoGameplay({
           {/* Retroalimentación inmediata con Axo */}
           {chosenColor !== null && (
             <div
+              role="status"
+              aria-live="polite"
               className={`rounded-3xl p-4 sm:p-5 border-2 flex flex-col sm:flex-row items-center gap-4 animate-scaleUp ${
                 isAnswerCorrect
                   ? "bg-emerald-50 border-emerald-300"
@@ -539,7 +575,7 @@ function SemaforoGameplay({
                   {current.explanation}
                 </p>
                 <p className="text-xs font-bold text-indigo-800 pt-1">
-                  💡 Axo dice: &ldquo;{current.axoTip}&rdquo;
+                  <span aria-hidden="true">💡 </span>Axo dice: &ldquo;{current.axoTip}&rdquo;
                 </p>
               </div>
               <Button3D
@@ -577,6 +613,8 @@ function SemaforoGameplay({
                 {BODY_ZONES_INFO.map((z) => (
                   <button
                     key={z.id}
+                    type="button"
+                    aria-pressed={selectedZone === z.id}
                     onClick={() => handleZoneSelect(z.id)}
                     className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
                       selectedZone === z.id
@@ -584,13 +622,15 @@ function SemaforoGameplay({
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
-                    {z.defaultSafe === "red" ? "🔴" : z.defaultSafe === "green" ? "🟢" : "🟡"}{" "}
+                    <span aria-hidden="true">
+                      {z.defaultSafe === "red" ? "🔴" : z.defaultSafe === "green" ? "🟢" : "🟡"}{" "}
+                    </span>
                     {z.label.split(" ")[0]}
                   </button>
                 ))}
               </div>
 
-              <div className="p-5 rounded-3xl border-2 border-slate-200 bg-slate-50 space-y-2.5">
+              <div role="status" aria-live="polite" className="p-5 rounded-3xl border-2 border-slate-200 bg-slate-50 space-y-2.5">
                 <span
                   className={`inline-block px-3 py-1 rounded-full text-xs font-black ${
                     zoneDetail.defaultSafe === "red"
@@ -650,6 +690,8 @@ function SemaforoGameplay({
               return (
                 <button
                   key={opt.id}
+                  type="button"
+                  aria-pressed={picked}
                   onClick={() => handleTrustedSelect(opt.id)}
                   className={`min-h-[88px] p-4 rounded-2xl border-2 text-left flex items-center gap-3.5 transition-all ${
                     picked
@@ -659,7 +701,7 @@ function SemaforoGameplay({
                       : "bg-white border-slate-200 hover:border-indigo-400"
                   }`}
                 >
-                  <span className="text-3xl shrink-0">{opt.emoji}</span>
+                  <span className="text-3xl shrink-0" aria-hidden="true">{opt.emoji}</span>
                   <div>
                     <p className="font-black text-sm text-slate-900">{opt.name}</p>
                     <p className="text-xs text-slate-500">{opt.role}</p>
@@ -670,7 +712,7 @@ function SemaforoGameplay({
           </div>
 
           {selectedAdultId && (
-            <div className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3 animate-scaleUp">
+            <div role="status" aria-live="polite" className="p-4 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3 animate-scaleUp">
               <p className="text-sm font-bold text-slate-900">
                 {TRUSTED_ADULTS_MINI_SCENE.find((a) => a.id === selectedAdultId)?.feedback}
               </p>

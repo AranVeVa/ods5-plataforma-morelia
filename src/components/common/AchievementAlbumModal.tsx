@@ -5,6 +5,7 @@ import { X, Trophy, Star, HardDrive, Trash2, Lock, CheckCircle2, AlertTriangle }
 import { useProgress } from "@/context/ProgressContext";
 import { useSound } from "@/hooks/useSound";
 import { GAMES_CATALOG } from "@/content/games-meta";
+import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
 import Button3D from "./Button3D";
 import Mascot from "./Mascot";
 
@@ -37,14 +38,7 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
     onClose();
   }, [onClose]);
 
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, handleClose]);
+  const dialogRef = useAccessibleDialog(isOpen, handleClose);
 
   if (!isOpen) return null;
 
@@ -78,7 +72,11 @@ export default function AchievementAlbumModal({ isOpen, onClose }: AchievementAl
       aria-labelledby="album-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border-2 border-amber-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-white rounded-3xl shadow-2xl border-2 border-amber-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp outline-none"
+      >
         {/* Encabezado */}
         <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

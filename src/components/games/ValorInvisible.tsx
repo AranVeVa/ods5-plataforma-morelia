@@ -297,6 +297,7 @@ function ValorGameplay({
                       max={50}
                       step={1}
                       value={m.trabajoFueraHours}
+                      aria-valuetext={`${m.trabajoFueraHours} horas semanales de empleo`}
                       onChange={(e) => updateMemberHours(m.id, "trabajoFueraHours", Number(e.target.value))}
                       className="w-full accent-blue-600 h-2 mt-1"
                     />
@@ -313,6 +314,7 @@ function ValorGameplay({
                       max={45}
                       step={1}
                       value={m.estudioHours}
+                      aria-valuetext={`${m.estudioHours} horas semanales de estudio`}
                       onChange={(e) => updateMemberHours(m.id, "estudioHours", Number(e.target.value))}
                       className="w-full accent-indigo-600 h-2 mt-1"
                     />
@@ -332,6 +334,7 @@ function ValorGameplay({
                       max={25}
                       step={1}
                       value={m.cocinaHours}
+                      aria-valuetext={`${m.cocinaHours} horas semanales de cocina`}
                       onChange={(e) => updateMemberHours(m.id, "cocinaHours", Number(e.target.value))}
                       className="w-full accent-orange-500 h-2 mt-1"
                     />
@@ -348,6 +351,7 @@ function ValorGameplay({
                       max={25}
                       step={1}
                       value={m.limpiezaHours}
+                      aria-valuetext={`${m.limpiezaHours} horas semanales de limpieza`}
                       onChange={(e) => updateMemberHours(m.id, "limpiezaHours", Number(e.target.value))}
                       className="w-full accent-teal-600 h-2 mt-1"
                     />
@@ -364,6 +368,7 @@ function ValorGameplay({
                       max={25}
                       step={1}
                       value={m.cuidadosHours}
+                      aria-valuetext={`${m.cuidadosHours} horas semanales de cuidados`}
                       onChange={(e) => updateMemberHours(m.id, "cuidadosHours", Number(e.target.value))}
                       className="w-full accent-violet-600 h-2 mt-1"
                     />
@@ -413,6 +418,7 @@ function ValorGameplay({
                 max={180}
                 step={5}
                 value={hourlyWage}
+                aria-valuetext={`${hourlyWage} pesos mexicanos por hora`}
                 onChange={(e) => setHourlyWage(Number(e.target.value))}
                 className="w-full accent-teal-600 h-2"
                 aria-label="Salario hora de referencia"
@@ -441,6 +447,8 @@ function ValorGameplay({
 
             {/* Estado de equidad */}
             <div
+              role="status"
+              aria-live="polite"
               className={`p-3.5 rounded-2xl border-2 flex items-start gap-2.5 text-xs font-bold leading-relaxed ${
                 summary.isEquitable
                   ? "bg-emerald-50 border-emerald-400 text-emerald-950"

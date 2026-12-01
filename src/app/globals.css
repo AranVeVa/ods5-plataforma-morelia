@@ -252,26 +252,26 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ===================================================
-   MODO TEXTO GRANDE (Responsivo sin desbordes)
+   MODO TEXTO GRANDE (Escala relativa al tamaño del dispositivo)
    =================================================== */
 .large-text {
-  font-size: 17px;
+  font-size: 110%;
 }
 
 @media (min-width: 640px) {
   .large-text {
-    font-size: 18.5px;
+    font-size: 118%;
   }
 }
 
 .large-text h1 {
-  font-size: clamp(1.7rem, 6vw, 2.65rem);
+  font-size: clamp(1.65rem, 6vw, 2.65rem);
 }
 .large-text h2 {
-  font-size: clamp(1.3rem, 4.5vw, 2rem);
+  font-size: clamp(1.25rem, 4.5vw, 2rem);
 }
 .large-text h3 {
-  font-size: clamp(1.1rem, 3.8vw, 1.45rem);
+  font-size: clamp(1.08rem, 3.8vw, 1.45rem);
 }
 .large-text main p,
 .large-text main li {
@@ -279,7 +279,38 @@ h1, h2, h3, h4, h5, h6,
   overflow-wrap: break-word;
 }
 .large-text header {
-  font-size: 16px;
+  font-size: 1rem;
+}
+
+/* ===================================================
+   SOPORTE NATIVO WINDOWS HIGH CONTRAST / FORCED COLORS
+   =================================================== */
+@media (forced-colors: active) {
+  button,
+  a,
+  [role="button"] {
+    border: 1px solid ButtonText !important;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  input:focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  [aria-pressed="true"],
+  [aria-selected="true"] {
+    outline: 3px solid Highlight !important;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  [role="progressbar"] {
+    border: 1px solid CanvasText !important;
+    forced-color-adjust: none;
+  }
 }
 
 /* ===================================================

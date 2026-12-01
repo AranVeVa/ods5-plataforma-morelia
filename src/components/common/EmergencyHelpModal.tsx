@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldAlert, X, ShieldCheck } from "lucide-react";
 import DirectorioApoyo from "@/components/DirectorioApoyo";
+import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
 import { sound } from "@/utils/audio";
 
 interface EmergencyHelpModalProps {
@@ -11,14 +12,7 @@ interface EmergencyHelpModalProps {
 }
 
 export default function EmergencyHelpModal({ isOpen, onClose }: EmergencyHelpModalProps) {
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, onClose]);
+  const dialogRef = useAccessibleDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -29,7 +23,11 @@ export default function EmergencyHelpModal({ isOpen, onClose }: EmergencyHelpMod
       aria-labelledby="emergency-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border-2 border-rose-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-white rounded-3xl shadow-2xl border-2 border-rose-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-scaleUp outline-none"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 text-white p-5 sm:p-6 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

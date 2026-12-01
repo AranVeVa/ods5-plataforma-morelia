@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -144,6 +144,19 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
   const [step, setStep] = useState(0);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const { playClick, playCelebration } = useSound();
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const didMountRef = useRef(false);
+
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      headingRef.current?.focus({ preventScroll: true });
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [step]);
 
   const stopSpeech = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -266,7 +279,11 @@ export default function IntroPresentation({ onComplete }: IntroPresentationProps
             <span className="inline-block px-3 py-1 rounded-full bg-white/90 border border-slate-200 text-[11px] font-black text-indigo-900">
               {slide.badge}
             </span>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-display font-black text-slate-900 tracking-tight leading-tight">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-2xl sm:text-3xl lg:text-4xl font-display font-black text-slate-900 tracking-tight leading-tight outline-none"
+            >
               {slide.title}
             </h1>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">

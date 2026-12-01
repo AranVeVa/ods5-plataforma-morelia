@@ -29,29 +29,36 @@ function AccessibilityProvider({ children }: { children: ReactNode }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const isHydratedRef = useRef(false);
+  const hasManualPrefsRef = useRef(false);
 
-  // Detectar preferencias guardadas localmente o del sistema operativo al montar (compatible con SSR)
+  // Sincroniza preferencias del dispositivo/SO y sobrescrituras locales del usuario
   useEffect(() => {
     if (typeof window === "undefined") return;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const contrastQuery = window.matchMedia("(prefers-contrast: more)");
+    const forcedColorsQuery = window.matchMedia("(forced-colors: active)");
 
     const syncPreferences = () => {
       let nextLarge = false;
-      let nextContrast = contrastQuery.matches;
+      let nextContrast = contrastQuery.matches || forcedColorsQuery.matches;
       let nextMotion = motionQuery.matches;
 
       try {
         const raw = localStorage.getItem(A11Y_STORAGE_KEY);
         if (raw) {
+          hasManualPrefsRef.current = true;
           const parsed = JSON.parse(raw) as Partial<{
             largeText: boolean;
             highContrast: boolean;
             reducedMotion: boolean;
           }>;
           if (typeof parsed.largeText === "boolean") nextLarge = parsed.largeText;
-          if (typeof parsed.highContrast === "boolean") nextContrast = parsed.highContrast;
-          if (typeof parsed.reducedMotion === "boolean") nextMotion = parsed.reducedMotion;
+          if (typeof parsed.highContrast === "boolean") {
+            nextContrast = parsed.highContrast || contrastQuery.matches || forcedColorsQuery.matches;
+          }
+          if (typeof parsed.reducedMotion === "boolean") {
+            nextMotion = parsed.reducedMotion || motionQuery.matches;
+          }
         }
       } catch {
         // Ignorar datos inválidos
@@ -67,7 +74,27 @@ function AccessibilityProvider({ children }: { children: ReactNode }) {
     };
 
     const timer = window.setTimeout(syncPreferences, 0);
-    return () => window.clearTimeout(timer);
+
+    const onSystemChange = () => {
+      if (!hasManualPrefsRef.current) {
+        setHighContrast(contrastQuery.matches || forcedColorsQuery.matches);
+        setReducedMotion(motionQuery.matches);
+      } else {
+        if (contrastQuery.matches || forcedColorsQuery.matches) setHighContrast(true);
+        if (motionQuery.matches) setReducedMotion(true);
+      }
+    };
+
+    motionQuery.addEventListener("change", onSystemChange);
+    contrastQuery.addEventListener("change", onSystemChange);
+    forcedColorsQuery.addEventListener("change", onSystemChange);
+
+    return () => {
+      window.clearTimeout(timer);
+      motionQuery.removeEventListener("change", onSystemChange);
+      contrastQuery.removeEventListener("change", onSystemChange);
+      forcedColorsQuery.removeEventListener("change", onSystemChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -75,22 +102,27 @@ function AccessibilityProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("large-text", largeText);
     document.documentElement.classList.toggle("high-contrast", highContrast);
     document.documentElement.classList.toggle("reduce-motion", reducedMotion);
-    saveA11yPrefs({ largeText, highContrast, reducedMotion });
+    if (hasManualPrefsRef.current) {
+      saveA11yPrefs({ largeText, highContrast, reducedMotion });
+    }
   }, [largeText, highContrast, reducedMotion]);
 
   const toggleLargeText = useCallback(() => {
+    hasManualPrefsRef.current = true;
     const next = !largeText;
     setLargeText(next);
     setLiveAnnouncement(next ? "Texto grande activado" : "Texto grande desactivado");
   }, [largeText]);
 
   const toggleHighContrast = useCallback(() => {
+    hasManualPrefsRef.current = true;
     const next = !highContrast;
     setHighContrast(next);
     setLiveAnnouncement(next ? "Modo alto contraste activado" : "Modo alto contraste desactivado");
   }, [highContrast]);
 
   const toggleReducedMotion = useCallback(() => {
+    hasManualPrefsRef.current = true;
     const next = !reducedMotion;
     setReducedMotion(next);
     setLiveAnnouncement(next ? "Movimiento reducido activado" : "Movimiento reducido desactivado");

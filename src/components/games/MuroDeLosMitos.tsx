@@ -318,7 +318,11 @@ function MuroGameplay({
       if (isPlaying && !isPaused && !g.finished) {
         const W = canvas.width;
         const H = canvas.height;
-        const slowFactor = now < g.slowUntil ? 0.65 : 1;
+        const reduceMotion =
+          typeof window !== "undefined" &&
+          (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            document.documentElement.classList.contains("reduce-motion"));
+        const slowFactor = (now < g.slowUntil ? 0.65 : 1) * (reduceMotion ? 0.8 : 1);
         const pw = getCurrentPaddleWidth(now);
 
         if (g.hasActiveTimedHud && now >= g.wideUntil && now >= g.slowUntil) {
@@ -602,6 +606,11 @@ function MuroGameplay({
 
   return (
     <div className="bg-white rounded-4xl border-2 border-blue-200 shadow-xl p-4 xs:p-5 sm:p-7 space-y-5">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {unlockedTruths[0]
+          ? `Mito derribado: ${unlockedTruths[0].myth}. Realidad: ${unlockedTruths[0].truth}`
+          : ""}
+      </div>
       {/* HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">

@@ -111,6 +111,7 @@ function BalanzaGameplay({
           <div className="flex flex-wrap rounded-2xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold gap-1">
             <button
               type="button"
+              aria-pressed={mode === "hijos"}
               onClick={() => handleSwitchMode("hijos")}
               className={`min-h-[40px] px-3 py-1.5 rounded-xl transition-all ${
                 mode === "hijos"
@@ -118,10 +119,11 @@ function BalanzaGameplay({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              👧🏽👦🏽 Hijos (Sofía y Mateo)
+              <span aria-hidden="true">👧🏽👦🏽 </span>Hijos (Sofía y Mateo)
             </button>
             <button
               type="button"
+              aria-pressed={mode === "padres"}
               onClick={() => handleSwitchMode("padres")}
               className={`min-h-[40px] px-3 py-1.5 rounded-xl transition-all ${
                 mode === "padres"
@@ -129,7 +131,7 @@ function BalanzaGameplay({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              👩🏽👨🏽 Padres (Mamá y Papá)
+              <span aria-hidden="true">👩🏽👨🏽 </span>Padres (Mamá y Papá)
             </button>
           </div>
         </div>
@@ -195,7 +197,12 @@ function BalanzaGameplay({
       {/* BALANZA ANIMADA SVG */}
       <div className="bg-gradient-to-b from-sky-50 to-slate-50 rounded-3xl p-4 sm:p-5 border-2 border-sky-100 flex flex-col items-center gap-3">
         <div className="w-full max-w-lg">
-          <svg viewBox="0 0 420 170" className="w-full h-36 sm:h-40" aria-hidden="true">
+          <svg
+            viewBox="0 0 420 170"
+            className="w-full h-36 sm:h-40"
+            role="img"
+            aria-label={`Balanza: ${profile.leftName} tiene ${evalResult.leftChoreHours} horas de hogar y ${evalResult.leftFreeHours} horas de descanso; ${profile.rightName} tiene ${evalResult.rightChoreHours} horas de hogar y ${evalResult.rightFreeHours} horas de descanso.`}
+          >
             {/* Base */}
             <rect x="150" y="150" width="120" height="12" rx="6" fill="#0369a1" />
             <rect x="202" y="46" width="16" height="106" rx="6" fill="#0284c7" />
@@ -240,6 +247,8 @@ function BalanzaGameplay({
 
         {/* Mensaje de retroalimentación formativa */}
         <div
+          role="status"
+          aria-live="polite"
           className={`w-full rounded-2xl p-3.5 border-2 flex flex-col sm:flex-row items-start sm:items-center gap-3 ${
             evalResult.isBalanced
               ? "bg-emerald-50 border-emerald-400 text-emerald-950"

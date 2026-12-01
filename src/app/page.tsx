@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
@@ -92,8 +92,25 @@ export default function Home() {
   const [axoExpr, setAxoExpr] = useState<MascotExpression>("happy");
   const [isSpeakingWelcome, setIsSpeakingWelcome] = useState(false);
   const [confirmResetHome, setConfirmResetHome] = useState(false);
+  const didInitialMountRef = useRef(false);
 
   const { playClick, playCelebration } = useSound();
+
+  // Tras navegar entre presentación, selector, mapa y juego, enfoca el área principal para lectores de pantalla y teclado
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!didInitialMountRef.current) {
+      didInitialMountRef.current = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const mainEl = document.getElementById("main-content");
+      if (mainEl) {
+        mainEl.focus({ preventScroll: true });
+      }
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [isHydrated, hasSeenIntro, selectedAgeGroup, activeGameId]);
 
   useEffect(() => {
     return () => {

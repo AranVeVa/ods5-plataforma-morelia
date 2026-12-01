@@ -102,7 +102,7 @@ export default function ResultScreen({
       {/* Insignia */}
       {badge && stars >= 1 && (
         <div className="flex items-center gap-2.5 bg-yellow-50 border-2 border-yellow-300 rounded-2xl px-4 py-2 animate-pop shadow-xs">
-          <span className="text-2xl">{badge.emoji}</span>
+          <span className="text-2xl" aria-hidden="true">{badge.emoji}</span>
           <div className="text-left">
             <p className="text-[10px] text-yellow-800 font-black uppercase tracking-wider">
               Insignia desbloqueada
@@ -128,7 +128,7 @@ export default function ResultScreen({
       {didYouKnow && (
         <div className="bg-white/85 border border-slate-200 rounded-2xl p-4 max-w-xl w-full text-left shadow-2xs">
           <p className="text-xs font-black text-indigo-700 uppercase tracking-wider mb-1 flex items-center gap-1">
-            <span>💡</span> ¿Sabías que...?
+            <span aria-hidden="true">💡</span> ¿Sabías que...?
           </p>
           <div className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
             {didYouKnow}

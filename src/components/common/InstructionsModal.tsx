@@ -2,6 +2,7 @@
 
 import React from "react";
 import { BookOpen, X, Play, Target, CheckCircle2, Lightbulb } from "lucide-react";
+import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
 import { sound } from "@/utils/audio";
 
 interface InstructionsModalProps {
@@ -23,14 +24,7 @@ export default function InstructionsModal({
   tips,
   onStart,
 }: InstructionsModalProps) {
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, onClose]);
+  const dialogRef = useAccessibleDialog(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -47,7 +41,11 @@ export default function InstructionsModal({
       aria-labelledby="instructions-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border-2 border-indigo-200 max-w-lg w-full overflow-hidden animate-scaleUp">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-white rounded-3xl shadow-2xl border-2 border-indigo-200 max-w-lg w-full overflow-hidden animate-scaleUp outline-none"
+      >
         {/* Header */}
         <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-5 flex items-center justify-between">
           <div className="flex items-center gap-3">

@@ -239,6 +239,8 @@ function SalarioGameplay({
             return (
               <button
                 key={r.id}
+                type="button"
+                aria-pressed={selectedIdx === idx}
                 onClick={() => {
                   playClick();
                   setSelectedIdx(idx);
@@ -390,6 +392,7 @@ function SalarioGameplay({
                     max={current.maleSalary + 5000}
                     step={500}
                     value={current.femaleSalary}
+                    aria-valuetext={`${current.femaleSalary.toLocaleString("es-MX")} pesos al mes`}
                     onChange={(e) => updateCurrentRole({ femaleSalary: Number(e.target.value) })}
                     className="w-full accent-violet-600 h-2.5 cursor-pointer"
                     aria-label="Ajustar salario mensual femenino"
@@ -441,6 +444,7 @@ function SalarioGameplay({
                     max={85}
                     step={5}
                     value={current.femalePromotionRate}
+                    aria-valuetext={`${current.femalePromotionRate} por ciento de ascensos`}
                     onChange={(e) => updateCurrentRole({ femalePromotionRate: Number(e.target.value) })}
                     className="w-full accent-fuchsia-600 h-2.5 cursor-pointer"
                     aria-label="Ajustar tasa de promoción directiva femenina"
@@ -493,6 +497,8 @@ function SalarioGameplay({
             <GlassCeilingPyramidSvg femalePromoRate={current.femalePromotionRate} />
 
             <div
+              role="status"
+              aria-live="polite"
               className={`p-3.5 rounded-2xl border-2 flex items-start gap-2.5 text-xs font-bold leading-relaxed ${
                 audit.isFullyEquitable
                   ? "bg-emerald-50 border-emerald-400 text-emerald-950"

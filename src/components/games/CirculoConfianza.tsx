@@ -71,6 +71,18 @@ function CirculoGameplay({
 
   const [acceptedWarning, setAcceptedWarning] = useState(false);
   const [engineState, setEngineState] = useState(() => createInitialStoryState(initialCase));
+  const dialogueHeadingRef = React.useRef<HTMLHeadingElement | null>(null);
+  const prevNodeRef = React.useRef<string>(engineState.currentNodeId);
+
+  React.useEffect(() => {
+    if (!acceptedWarning) return;
+    if (prevNodeRef.current === engineState.currentNodeId) return;
+    prevNodeRef.current = engineState.currentNodeId;
+    const timer = window.setTimeout(() => {
+      dialogueHeadingRef.current?.focus({ preventScroll: true });
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [acceptedWarning, engineState.currentNodeId]);
 
   const scenario = STORY_SCENARIOS[engineState.scenarioKey];
   const node = scenario.nodes[engineState.currentNodeId] || scenario.nodes[scenario.startNode];
@@ -148,6 +160,8 @@ function CirculoGameplay({
           {(["digital", "noviazgo", "escolar"] as StoryScenarioKey[]).map((key, idx) => (
             <button
               key={key}
+              type="button"
+              aria-pressed={engineState.scenarioKey === key}
               onClick={() => handleSelectCase(key)}
               className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-black border transition-all ${
                 engineState.scenarioKey === key
@@ -226,7 +240,11 @@ function CirculoGameplay({
 
           {/* Burbuja de diálogo */}
           <div className="flex-1 bg-white border-2 border-violet-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-2 relative">
-            <h3 className="text-lg sm:text-xl font-display font-black text-slate-900">
+            <h3
+              ref={dialogueHeadingRef}
+              tabIndex={-1}
+              className="text-lg sm:text-xl font-display font-black text-slate-900 outline-none"
+            >
               {node.title}
             </h3>
             <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
@@ -237,7 +255,7 @@ function CirculoGameplay({
 
         {/* Consecuencia de la última decisión */}
         {engineState.lastConsequence && (
-          <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 space-y-1 animate-fadeIn">
+          <div role="status" aria-live="polite" className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 space-y-1 animate-fadeIn">
             <p className="text-xs font-black text-indigo-950">
               Impacto de tu decisión: {engineState.lastConsequence}
             </p>

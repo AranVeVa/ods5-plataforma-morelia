@@ -97,6 +97,7 @@ function MemoramaGameplay({
   const [seconds, setSeconds] = useState(0);
   const [running, setRunning] = useState(false);
   const [capsule, setCapsule] = useState<FemaleLeader | null>(null);
+  const [statusMsg, setStatusMsg] = useState("");
 
   const timeoutsRef = useRef<number[]>([]);
   const completedRef = useRef<boolean>(false);
@@ -226,6 +227,7 @@ function MemoramaGameplay({
           setScore(nextScore);
           setMatchedCount(nextMatched);
           setCapsule(c1.leader);
+          setStatusMsg(`Pareja encontrada: ${c1.leader.name}. ${c1.leader.achievement}`);
 
           if (nextMatched === targetPairs) {
             setRunning(false);
@@ -247,6 +249,7 @@ function MemoramaGameplay({
         scheduleTimeout(() => {
           playAlert();
           setCombo(0);
+          setStatusMsg("Las cartas no coinciden, intenta otra pareja.");
           setCards((prev) =>
             prev.map((c, idx) => (idx === i1 || idx === i2 ? { ...c, isFlipped: false } : c))
           );
@@ -285,6 +288,9 @@ function MemoramaGameplay({
 
   return (
     <div className="bg-white rounded-4xl border-2 border-amber-200 shadow-xl p-4 xs:p-5 sm:p-8 space-y-5 sm:space-y-6">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {statusMsg}
+      </div>
       {/* HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-slate-100">
         <div className="flex flex-wrap items-center gap-2">
@@ -308,6 +314,7 @@ function MemoramaGameplay({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            aria-pressed={timedMode}
             onClick={handleToggleTimedMode}
             className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold border inline-flex items-center gap-1.5 ${
               timedMode
@@ -373,6 +380,7 @@ function MemoramaGameplay({
               type="button"
               onClick={() => handleCardClick(i)}
               disabled={card.isMatched}
+              aria-pressed={revealed}
               aria-label={
                 revealed
                   ? `Carta descubierta: ${card.leader.name}`

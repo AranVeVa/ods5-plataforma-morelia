@@ -2,6 +2,7 @@
 import React, { useState, useEffect, ReactNode, useCallback } from "react";
 import { ArrowLeft, ArrowRight, Play, Volume2, VolumeX, X } from "lucide-react";
 import Button3D from "./Button3D";
+import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
 
 interface TutorialStep {
   emoji: string;
@@ -78,13 +79,14 @@ export default function TutorialOverlay({
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleDone();
-      else if (e.key === "ArrowRight") handleNext();
+      if (e.key === "ArrowRight") handleNext();
       else if (e.key === "ArrowLeft" && currentStep > 0) handlePrev();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [currentStep, handleDone, handleNext, handlePrev]);
+  }, [currentStep, handleNext, handlePrev]);
+
+  const dialogRef = useAccessibleDialog(true, handleDone);
 
   const step = steps[currentStep] ?? steps[0];
 
@@ -114,7 +116,11 @@ export default function TutorialOverlay({
       aria-modal="true"
       aria-labelledby="tutorial-title"
     >
-      <div className="bg-white rounded-4xl shadow-float max-w-md w-full overflow-hidden animate-scaleUp border-2 border-slate-200">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-white rounded-4xl shadow-float max-w-md w-full overflow-hidden animate-scaleUp border-2 border-slate-200 outline-none"
+      >
         <div className={`bg-gradient-to-r ${styles.header} p-4 sm:p-5 text-white relative`}>
           <button
             type="button"

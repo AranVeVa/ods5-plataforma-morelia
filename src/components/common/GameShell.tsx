@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, ReactNode } from "react";
+import React, { useState, useCallback, useEffect, useRef, ReactNode } from "react";
 import { Play, Clock, ArrowLeft, BookOpen, SlidersHorizontal, Sparkles } from "lucide-react";
 import { GameId, useProgress } from "@/context/ProgressContext";
 import { GAMES_CATALOG, WORLD_THEMES } from "@/content/games-meta";
@@ -73,6 +73,17 @@ export default function GameShell({
   const { playClick, playCelebration } = useSound();
 
   const [phase, setPhase] = useState<Phase>("title");
+  const phaseContainerRef = useRef<HTMLDivElement | null>(null);
+  const prevPhaseRef = useRef<Phase>("title");
+
+  useEffect(() => {
+    if (prevPhaseRef.current === phase) return;
+    prevPhaseRef.current = phase;
+    const timer = window.setTimeout(() => {
+      phaseContainerRef.current?.focus({ preventScroll: true });
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
   // Para nivel infantil inicia preseleccionado Nivel 1 para reducir fricción al empezar
   const [difficulty, setDifficulty] = useState<DifficultyLevel>(
     meta.levelKey === "infantil" ? "facil" : "normal"
@@ -120,7 +131,7 @@ export default function GameShell({
   const activeDiffMeta = difficulties.find((d) => d.id === difficulty) ?? difficulties[0];
 
   return (
-    <div className="w-full max-w-5xl mx-auto">
+    <div ref={phaseContainerRef} tabIndex={-1} className="w-full max-w-5xl mx-auto outline-none">
       {phase === "title" && (
         <section
           aria-label={`Pantalla de inicio de ${meta.title}`}

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Play, RotateCcw, Volume2, VolumeX, ShieldAlert } from "lucide-react";
+import { useAccessibleDialog } from "@/hooks/useAccessibleDialog";
 import { useSound } from "@/hooks/useSound";
 
 interface PauseModalProps {
@@ -18,15 +19,7 @@ export default function PauseModal({
   onOpenHelp,
 }: PauseModalProps) {
   const { isMuted, toggleMute, playClick } = useSound();
-
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onResume();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen, onResume]);
+  const dialogRef = useAccessibleDialog(isOpen, onResume);
 
   if (!isOpen) return null;
 
@@ -41,7 +34,11 @@ export default function PauseModal({
       aria-labelledby="pause-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border-2 border-slate-200 max-w-sm w-full p-6 text-center space-y-4 animate-scaleUp">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="bg-white rounded-3xl shadow-2xl border-2 border-slate-200 max-w-sm w-full p-6 text-center space-y-4 animate-scaleUp outline-none"
+      >
         <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 mx-auto flex items-center justify-center font-black text-2xl shadow-inner">
           ⏸️
         </div>

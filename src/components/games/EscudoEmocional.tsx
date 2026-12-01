@@ -155,6 +155,11 @@ function EscudoGameplay({
       const world = ESCUDO_WORLDS[currentIdx];
 
       if (isPlaying && !isPaused && !g.finished) {
+        const reduceMotion =
+          typeof window !== "undefined" &&
+          (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            document.documentElement.classList.contains("reduce-motion"));
+        const speedEase = reduceMotion ? 0.8 : 1;
         const moveSpeed = 350;
         if (inputRef.current.left) {
           g.playerX = Math.max(6, g.playerX - moveSpeed * dt);
@@ -224,7 +229,7 @@ function EscudoGameplay({
         const playerY = canvas.height - 52;
 
         g.entities = g.entities.filter((ent) => {
-          ent.y += ent.speed * dt;
+          ent.y += ent.speed * speedEase * dt;
           const hit =
             ent.y + 28 >= playerY &&
             ent.y <= playerY + 34 &&
@@ -534,7 +539,11 @@ function EscudoGameplay({
       </div>
 
       {/* Mensaje de retroalimentación en vivo */}
-      <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div
+        role="status"
+        aria-live="polite"
+        className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-xs sm:text-sm font-bold text-sky-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+      >
         <span className="leading-snug">{recentMsg}</span>
         <span className="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-white text-sky-800 shrink-0 self-start sm:self-center">
           {ESCUDO_WORLDS[worldIdx].name}
