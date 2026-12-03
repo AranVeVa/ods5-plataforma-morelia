@@ -14,6 +14,7 @@ import {
 import { useSound } from "@/hooks/useSound";
 import { drawRoundedRect } from "@/utils/canvas";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateEscudoOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -376,7 +377,7 @@ function EscudoGameplay({
         if (g.score >= targetScore && !g.finished) {
           g.finished = true;
           setIsPlaying(false);
-          const stars: 0 | 1 | 2 | 3 = g.wellness >= 70 ? 3 : g.wellness >= 40 ? 2 : 1;
+          const outcome = evaluateEscudoOutcome(true, g.score, targetScore, g.wellness);
 
           const worldsVisited = g.currentWorldIdx + 1;
           const worldMsg =
@@ -386,15 +387,15 @@ function EscudoGameplay({
               ? `¡Avanzaste por 2 mundos (Patio y Bosque Cuauhtémoc) cuidando tu bienestar emocional!`
               : `¡Recorriste los 3 mundos visuales protegiendo tu bienestar emocional!`;
 
-          onComplete(stars, g.score, targetScore, worldMsg, createReviewContent());
+          onComplete(outcome.stars, outcome.score, outcome.maxScore, worldMsg, createReviewContent());
         } else if (g.wellness <= 0 && !g.finished) {
           g.finished = true;
           setIsPlaying(false);
-          const stars: 0 | 1 | 2 | 3 = g.score >= targetScore * 0.4 ? 1 : 0;
+          const outcome = evaluateEscudoOutcome(false, g.score, targetScore, g.wellness);
           onComplete(
-            stars,
-            g.score,
-            targetScore,
+            outcome.stars,
+            outcome.score,
+            outcome.maxScore,
             "Los mandatos de presión agotaron tu barra de bienestar. ¡Permite que el escudo se recargue y vuelve a intentarlo!",
             createReviewContent()
           );

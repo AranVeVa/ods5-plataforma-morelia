@@ -7,6 +7,7 @@ import BrandLogo from "@/components/common/BrandLogo";
 import { FEMALE_LEADERS, FemaleLeader, MEMORAMA_TUTORIAL } from "@/content/game3-memorama";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateMemoramaOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -167,14 +168,22 @@ function MemoramaGameplay({
     if (timeExpired && !completedRef.current) {
       completedRef.current = true;
       clearPendingTimeouts();
-      onComplete(
-        matchedCount >= Math.ceil(targetPairs / 2) ? 1 : 0,
+      const outcome = evaluateMemoramaOutcome(
+        difficulty,
         score,
-        targetPairs * 150,
+        matchedCount,
+        targetPairs,
+        moves,
+        true
+      );
+      onComplete(
+        outcome.stars,
+        outcome.score,
+        outcome.maxScore,
         `¡Se acabó el tiempo! Descubriste ${matchedCount} de ${targetPairs} pioneras mexicanas. ¡Inténtalo de nuevo!`
       );
     }
-  }, [timeExpired, matchedCount, targetPairs, score, onComplete, clearPendingTimeouts]);
+  }, [timeExpired, difficulty, matchedCount, targetPairs, moves, score, onComplete, clearPendingTimeouts]);
 
   const handleToggleTimedMode = () => {
     playClick();
@@ -240,14 +249,19 @@ function MemoramaGameplay({
           if (nextMatched === targetPairs) {
             setRunning(false);
             completedRef.current = true;
-            const maxPossible = targetPairs * 150;
-            const stars: 0 | 1 | 2 | 3 =
-              nextMoves <= targetPairs + 3 ? 3 : nextMoves <= targetPairs * 2 ? 2 : 1;
+            const outcome = evaluateMemoramaOutcome(
+              difficulty,
+              nextScore,
+              nextMatched,
+              targetPairs,
+              nextMoves,
+              false
+            );
             scheduleTimeout(() => {
               onComplete(
-                stars,
-                nextScore,
-                maxPossible,
+                outcome.stars,
+                outcome.score,
+                outcome.maxScore,
                 `¡Completaste el tablero de ${targetPairs} pioneras en ${nextMoves} intentos con combo máximo x${bestCombo}!`
               );
             }, 850);

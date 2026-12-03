@@ -6,6 +6,7 @@ import { GameId, useProgress } from "@/context/ProgressContext";
 import { GAMES_CATALOG, WORLD_THEMES } from "@/content/games-meta";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
+import { clampDisplayScore } from "@/utils/scoring";
 import Button3D from "./Button3D";
 import Mascot from "./Mascot";
 import TutorialOverlay from "./TutorialOverlay";
@@ -125,9 +126,13 @@ export default function GameShell({
       extraContent?: ReactNode
     ) => {
       stopNarration();
+      const safeScore =
+        score !== undefined && maxScore !== undefined
+          ? clampDisplayScore(score, maxScore)
+          : score;
       setGameProgress(gameId, stars);
       if (stars >= 2) playCelebration();
-      setResultData({ stars, score, maxScore, customMessage, extraContent });
+      setResultData({ stars, score: safeScore, maxScore, customMessage, extraContent });
       setPhase("result");
     },
     [gameId, setGameProgress, playCelebration, stopNarration]
@@ -213,14 +218,14 @@ export default function GameShell({
             </div>
           </div>
 
-          <div className="bg-white/90 rounded-3xl border-2 border-white p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="bg-white/90 rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
-                3 niveles de dificultad disponibles · Sin relojes estresantes
+                3 niveles para jugar a tu ritmo
               </span>
               <span className="text-xs font-bold text-slate-600">
-                Recomendado: <strong className="text-slate-900">{activeDiffMeta?.label}</strong>
+                Sugerido: <strong className="text-slate-900">{activeDiffMeta?.label}</strong>
               </span>
             </div>
 
@@ -246,7 +251,7 @@ export default function GameShell({
                 }}
                 icon={<BookOpen className="w-4 h-4" />}
               >
-                ¿Cómo se juega? (Tutorial)
+                ¿Cómo se juega?
               </Button3D>
             </div>
           </div>
@@ -256,7 +261,7 @@ export default function GameShell({
       {phase === "difficulty" && (
         <section
           aria-label={`Elegir dificultad de ${meta.title}`}
-          className={`rounded-4xl border-2 ${world.borderClass} bg-gradient-to-br ${world.gradientClass} p-4 xs:p-5 sm:p-8 shadow-xl animate-scaleUp space-y-5`}
+          className={`rounded-4xl border ${world.borderClass} bg-gradient-to-br ${world.gradientClass} p-4 xs:p-5 sm:p-8 shadow-lg animate-scaleUp space-y-5`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <button
@@ -265,7 +270,7 @@ export default function GameShell({
                 playClick();
                 setPhase("title");
               }}
-              className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/90 hover:bg-white text-slate-800 text-xs font-black border border-slate-300 inline-flex items-center gap-1.5 shadow-xs"
+              className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/90 hover:bg-white text-slate-800 text-xs font-black border border-slate-200 inline-flex items-center gap-1.5 shadow-2xs"
             >
               <ArrowLeft className="w-4 h-4" /> Regresar
             </button>
@@ -275,9 +280,9 @@ export default function GameShell({
                 playClick();
                 setShowTutorial(true);
               }}
-              className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black border border-amber-300 inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-3.5 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black border border-amber-200 inline-flex items-center gap-1.5"
             >
-              <BookOpen className="w-4 h-4 text-amber-700" /> Cómo se juega
+              <BookOpen className="w-4 h-4 text-amber-700" /> ¿Cómo se juega?
             </button>
           </div>
 
@@ -330,8 +335,8 @@ export default function GameShell({
 
       {phase === "playing" && (
         <div key={restartKey} className="space-y-3 animate-fadeIn">
-          {/* Barra compacta contextual dentro de la partida */}
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-slate-200 rounded-2xl px-3 py-2 shadow-2xs">
+          {/* Navegación ligera dentro de la partida */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex flex-wrap items-center gap-2">
               {onHome && (
                 <button
@@ -340,7 +345,7 @@ export default function GameShell({
                     playClick();
                     onHome();
                   }}
-                  className="min-h-[38px] px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black inline-flex items-center gap-1"
+                  className="min-h-[38px] px-3 py-1 rounded-full bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold border border-slate-200 shadow-2xs inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Mapa
                 </button>
@@ -351,9 +356,9 @@ export default function GameShell({
                   playClick();
                   setPhase("difficulty");
                 }}
-                className="min-h-[38px] px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-black inline-flex items-center gap-1 border border-indigo-200"
+                className="min-h-[38px] px-3 py-1 rounded-full bg-indigo-50/90 hover:bg-indigo-100 text-indigo-900 text-xs font-bold inline-flex items-center gap-1.5 border border-indigo-200/80 transition-colors"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" /> {activeDiffMeta?.label}
+                <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" /> {activeDiffMeta?.label}
               </button>
             </div>
 
@@ -363,9 +368,9 @@ export default function GameShell({
                 playClick();
                 setShowTutorial(true);
               }}
-              className="min-h-[38px] px-3 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-black inline-flex items-center gap-1 border border-amber-200"
+              className="min-h-[38px] px-3 py-1 rounded-full bg-amber-50/90 hover:bg-amber-100 text-amber-950 text-xs font-bold inline-flex items-center gap-1.5 border border-amber-200/80 transition-colors"
             >
-              <BookOpen className="w-3.5 h-3.5 text-amber-700" /> Cómo jugar
+              <BookOpen className="w-3.5 h-3.5 text-amber-700" /> ¿Cómo jugar?
             </button>
           </div>
 

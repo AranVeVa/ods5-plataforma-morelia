@@ -109,7 +109,7 @@ export default function TutorialOverlay({
 
           <div className="text-center px-8">
             <p className="text-[11px] font-black uppercase tracking-widest text-white/90 mb-0.5">
-              Cómo se juega · Paso {currentStep + 1} de {steps.length}
+              ¿Cómo se juega? · Paso {currentStep + 1} de {steps.length}
             </p>
             {gameTitle && (
               <h2 id="tutorial-title" className="text-base sm:text-lg font-black leading-tight">

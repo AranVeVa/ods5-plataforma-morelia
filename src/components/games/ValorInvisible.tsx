@@ -15,6 +15,7 @@ import {
 } from "@/content/game6-valor";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateValorOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -179,12 +180,7 @@ function ValorGameplay({
 
   const handleFinish = () => {
     playCorrect();
-    const stars: 0 | 1 | 2 | 3 = summary.isEquitable
-      ? 3
-      : Math.abs(summary.femaleCareSharePct - 50) <= 15
-      ? 2
-      : 1;
-    const score = summary.isEquitable ? 300 : 180;
+    const outcome = evaluateValorOutcome(summary.isEquitable, summary.femaleCareSharePct);
 
     const reviewContent = (
       <div className="space-y-3">
@@ -217,9 +213,9 @@ function ValorGameplay({
     );
 
     onComplete(
-      stars,
-      score,
-      300,
+      outcome.stars,
+      outcome.score,
+      outcome.maxScore,
       `El trabajo del hogar en esta familia equivale a $${summary.monthlyTotalMxn.toLocaleString("es-MX")} MXN al mes (${summary.femaleCareSharePct}% mujeres / ${summary.maleCareSharePct}% hombres).`,
       reviewContent
     );

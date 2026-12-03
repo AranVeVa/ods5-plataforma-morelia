@@ -115,13 +115,13 @@ export default function ResultScreen({
 
       {/* Insignia */}
       {badge && stars >= 1 && (
-        <div className="flex items-center gap-2.5 bg-yellow-50 border-2 border-yellow-300 rounded-2xl px-4 py-2 animate-pop shadow-xs">
+        <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2 animate-pop shadow-xs">
           <span className="text-2xl" aria-hidden="true">{badge.emoji}</span>
           <div className="text-left">
-            <p className="text-[10px] text-yellow-800 font-black uppercase tracking-wider">
+            <p className="text-[10px] text-amber-800 font-black uppercase tracking-wider">
               Insignia desbloqueada
             </p>
-            <p className="text-xs sm:text-sm font-black text-yellow-950">{badge.label}</p>
+            <p className="text-xs sm:text-sm font-black text-amber-950">{badge.label}</p>
           </div>
         </div>
       )}

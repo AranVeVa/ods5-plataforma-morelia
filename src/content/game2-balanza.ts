@@ -106,8 +106,8 @@ export const TASKS_PADRES: BalanceTask[] = [
   // Descanso y Tiempo Libre
   { id: "p11", name: "Ver una serie o película favorita", category: "descanso", hours: 1.5, effortWeight: 0, assignedTo: "left", icon: "🎬", description: "Tiempo de relajación." },
   { id: "p12", name: "Tiempo libre para café o charla", category: "descanso", hours: 3, effortWeight: 0, assignedTo: "right", icon: "☕", description: "Descanso y convivencia." },
-  { id: "p13", name: "Salir a caminar o hacer ejercicio", category: "descanso", hours: 2, effortWeight: 0, assignedTo: "right", icon: "🏃", description: "Salud física y mental." },
-  { id: "p14", name: "Lectura y siesta reparadora", category: "descanso", hours: 1.5, effortWeight: 0, assignedTo: "left", icon: "📖", description: "Descanso personal." },
+  { id: "p13", name: "Salir a caminar o hacer ejercicio", category: "descanso", hours: 1.5, effortWeight: 0, assignedTo: "right", icon: "🏃", description: "Salud física y mental." },
+  { id: "p14", name: "Lectura y siesta reparadora", category: "descanso", hours: 1, effortWeight: 0, assignedTo: "left", icon: "📖", description: "Descanso personal." },
 ];
 
 export const SURPRISE_EVENTS: SurpriseEvent[] = [

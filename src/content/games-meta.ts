@@ -134,9 +134,9 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     levelLabel: "Infantil (6–9 años)",
     odsTarget: "Meta 5.5 · Liderazgo Pleno",
     duration: "5 min",
-    difficultyLabel: "Tableros 3x2, 4x3 y 4x4",
+    difficultyLabel: "Tableros de 6, 12 y 16 cartas",
     description:
-      "Voltea cartas 3D con retratos ilustrados de científicas, médicas y líderes mexicanas y michoacanas, con modo contrarreloj y combos.",
+      "Voltea tarjetas ilustradas de científicas, médicas y líderes mexicanas y michoacanas, sumando rachas de aciertos.",
     learningSummary:
       "Mujeres mexicanas y michoacanas han transformado la ciencia, la medicina, el arte y los derechos humanos. Sus historias abren camino para todas y todos.",
     funFact:
@@ -154,9 +154,9 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     levelLabel: "Intermedio (10–13 años)",
     odsTarget: "Meta 5.1 · Igualdad Social",
     duration: "6 min",
-    difficultyLabel: "3 niveles arcade + power-ups",
+    difficultyLabel: "3 niveles de reto",
     description:
-      "Arcade Breakout con delta-time, bola múltiple, barra ancha y tarjetas laterales que transforman mitos machistas en verdades.",
+      "Juego interactivo de destreza con ayudas especiales y tarjetas que transforman mitos en verdades claras.",
     learningSummary:
       "Los estereotipos y micromachismos limitan lo que creemos que podemos sentir o lograr. Cuestionarlos abre espacios más libres y respetuosos.",
     funFact:
@@ -176,7 +176,7 @@ export const GAMES_CATALOG: GameCatalogItem[] = [
     duration: "5 min",
     difficultyLabel: "3 mundos visuales",
     description:
-      "Acción 2D en canvas: esquiva mandatos de presión y atrapa emociones válidas como tristeza, empatía y pedir ayuda.",
+      "Juego de agilidad: esquiva mandatos dañinos y atrapa emociones sanas como tristeza, empatía y pedir ayuda.",
     learningSummary:
       "Todas las personas tenemos derecho a sentir miedo, tristeza o ternura y a pedir ayuda. Expresar emociones con respeto construye relaciones sanas.",
     funFact:

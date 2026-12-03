@@ -70,10 +70,10 @@ export default function DocentesPage() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 text-xs font-black">
-                <BookOpen className="w-3.5 h-3.5" /> Panel Docente · Solo Lectura (Cero Datos)
+                <BookOpen className="w-3.5 h-3.5" /> Guía para Docentes y Familias
               </span>
               <h1 className="text-2xl sm:text-4xl font-display font-black text-slate-900">
-                Guía Pedagógica de Aula · ODS 5 Morelia
+                Guía Pedagógica de Aula · Morelia
               </h1>
               <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
                 Orientaciones didácticas para usar los 8 minijuegos en escuelas primarias, secundarias y preparatorias de Michoacán, alineadas con las metas 5.2 y 5.4 de la Agenda 2030.
@@ -97,7 +97,7 @@ export default function DocentesPage() {
               <strong className="flex items-center gap-1.5 mb-1">
                 <Lock className="w-4 h-4 text-emerald-700" /> Uso seguro en aula
               </strong>
-              No solicita nombres, correos ni matrículas del alumnado. Funciona offline/3G una vez cargado.
+              No solicita nombres, correos ni registros del alumnado. Funciona fluido incluso en conexiones móviles básicas.
             </div>
             <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950">
               <strong className="flex items-center gap-1.5 mb-1">

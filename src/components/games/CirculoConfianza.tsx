@@ -14,6 +14,7 @@ import {
 } from "@/content/game8-circulo";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateCirculoOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -139,12 +140,11 @@ function CirculoGameplay({
   };
 
   const handleFinishCase = () => {
-    const stars: 0 | 1 | 2 | 3 =
-      engineState.supportMeter >= 85 ? 3 : engineState.supportMeter >= 60 ? 2 : 1;
+    const outcome = evaluateCirculoOutcome(engineState.supportMeter);
     onComplete(
-      stars,
-      engineState.supportMeter * 3,
-      300,
+      outcome.stars,
+      outcome.score,
+      outcome.maxScore,
       `Completaste "${scenario.title}" construyendo un medidor de apoyo de ${engineState.supportMeter}%. Recuerda que nunca es culpa de quien vive violencia y Morelia cuenta con redes gratuitas de auxilio.`
     );
   };

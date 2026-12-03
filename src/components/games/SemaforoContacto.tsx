@@ -22,6 +22,7 @@ import {
 import { useSound } from "@/hooks/useSound";
 import { useKeyboardControls } from "@/hooks/useKeyboardControls";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateSemaforoOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -348,15 +349,13 @@ function SemaforoGameplay({
 
   const handleFinishAll = () => {
     const trustedPicked = TRUSTED_ADULTS_MINI_SCENE.find((a) => a.id === selectedAdultId)?.isTrusted;
-    const totalScore = score + (trustedPicked ? 100 : 0);
-    const maxScore = missions.length * 100 + 100;
-    const ratio = totalScore / maxScore;
-    const stars: 0 | 1 | 2 | 3 = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
+    const correctCount = Math.round(score / 100);
+    const outcome = evaluateSemaforoOutcome(correctCount, missions.length, Boolean(trustedPicked));
 
     onComplete(
-      stars,
-      totalScore,
-      maxScore,
+      outcome.stars,
+      outcome.score,
+      outcome.maxScore,
       `¡Completaste ${missions.length} situaciones del Semáforo del Respeto y exploraste tu red de confianza! Recuerda siempre: tu cuerpo es tuyo, puedes decir ¡NO! y contar a un adulto de confianza.`
     );
   };

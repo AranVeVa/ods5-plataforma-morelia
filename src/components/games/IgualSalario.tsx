@@ -13,6 +13,7 @@ import {
 } from "@/content/game7-salario";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateSalarioOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -191,14 +192,11 @@ function SalarioGameplay({
 
   const handleComplete = () => {
     playCorrect();
-    const stars: 0 | 1 | 2 | 3 =
-      equitableSectors >= requiredEquitableCount
-        ? 3
-        : equitableSectors >= 1
-        ? 2
-        : 1;
-    const score = equitableSectors * 100 + appliedEvents.length * 50;
-    const maxScore = requiredEquitableCount * 100 + 100;
+    const outcome = evaluateSalarioOutcome(
+      equitableSectors,
+      requiredEquitableCount,
+      appliedEvents.length
+    );
 
     const reviewContent = (
       <div className="space-y-3">
@@ -241,10 +239,10 @@ function SalarioGameplay({
     );
 
     onComplete(
-      stars,
-      score,
-      maxScore,
-      `Auditaste ${equitableSectors} de 4 sectores cumpliendo el Artículo 86 de la Ley Federal del Trabajo y manteniendo la productividad laboral promedio en ${avgProductivity}%.`,
+      outcome.stars,
+      outcome.score,
+      outcome.maxScore,
+      `Revisaste ${equitableSectors} de 4 sectores cumpliendo el Artículo 86 de la Ley Federal del Trabajo y manteniendo la productividad laboral promedio en ${avgProductivity}%.`,
       reviewContent
     );
   };

@@ -684,7 +684,7 @@ export default function Home() {
             <div className="space-y-2">
               <h3 className="font-black text-slate-900 text-sm flex items-center gap-2">
                 <Lock className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Guardado Local · Privacy by Design</span>
+                <span>Guardado Automático en tu Dispositivo</span>
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed font-medium">
                 {storageAvailable
@@ -743,7 +743,7 @@ export default function Home() {
               <span>Diseño Ligero y Accesible</span>
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed font-medium">
-              Gráficos SVG nativos y Web Audio API sintetizado para carga rápida en redes escolares 3G y teléfonos de cualquier tamaño.
+              Gráficos ligeros y adaptables para cargar rápido en cualquier teléfono, tableta o computadora sin descargas pesadas.
             </p>
           </div>
 

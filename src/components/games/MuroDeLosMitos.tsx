@@ -8,6 +8,7 @@ import { MYTH_BRICKS_POOL, MURO_TUTORIAL } from "@/content/game4-muro";
 import { useSound } from "@/hooks/useSound";
 import { drawRoundedRect } from "@/utils/canvas";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateMuroOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -503,7 +504,7 @@ function MuroGameplay({
             g.finished = true;
             setIsPlaying(false);
             const brokenCount = g.bricks.filter((b) => !b.alive).length;
-            const stars: 0 | 1 | 2 | 3 = brokenCount >= Math.ceil(brickCount / 2) ? 1 : 0;
+            const outcome = evaluateMuroOutcome(false, g.score, brickCount, brokenCount, 0);
             const brokenList = g.bricks
               .filter((b) => !b.alive)
               .map((b) => ({ myth: b.myth, truth: b.truth }));
@@ -544,9 +545,9 @@ function MuroGameplay({
             );
 
             onComplete(
-              stars,
-              g.score,
-              brickCount * 140,
+              outcome.stars,
+              outcome.score,
+              outcome.maxScore,
               `Derribaste ${brokenCount} de ${brickCount} mitos machistas antes de quedarte sin vidas.`,
               reviewElement
             );
@@ -560,7 +561,7 @@ function MuroGameplay({
           g.finished = true;
           setIsPlaying(false);
           playCorrect();
-          const stars: 0 | 1 | 2 | 3 = g.lives === 3 ? 3 : g.lives === 2 ? 2 : 1;
+          const outcome = evaluateMuroOutcome(true, g.score, brickCount, brickCount, g.lives);
           const reviewElement = (
             <div className="space-y-3">
               <div className="flex items-center gap-2 border-b border-teal-200 pb-2">
@@ -593,9 +594,9 @@ function MuroGameplay({
           );
 
           onComplete(
-            stars,
-            g.score + g.lives * 50,
-            brickCount * 140 + 150,
+            outcome.stars,
+            outcome.score,
+            outcome.maxScore,
             `¡Demoliste los ${brickCount} mitos y estereotipos conservando ${g.lives} vidas!`,
             reviewElement
           );

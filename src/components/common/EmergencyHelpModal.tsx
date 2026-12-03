@@ -77,7 +77,7 @@ export default function EmergencyHelpModal({ isOpen, onClose }: EmergencyHelpMod
         <div className="bg-slate-50 border-t border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-slate-500 flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            Privacy by Design · Sin historial ni rastreo
+            Navegación privada · Sin historial ni rastreo
           </span>
           <button
             onClick={() => {

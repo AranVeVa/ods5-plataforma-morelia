@@ -3,10 +3,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
-  Home,
   ShieldAlert,
   Volume2,
-  VolumeX,
+  Music2,
   Accessibility,
   Trophy,
   GraduationCap,
@@ -109,28 +108,28 @@ export default function TopBar({
   return (
     <>
       {/* Banda superior de privacidad local */}
-      <div className="bg-slate-50/95 text-slate-700 px-3 py-1.5 text-[10px] sm:text-[11px] border-b border-slate-200/80">
+      <div className="bg-slate-50/95 text-slate-700 px-3 py-1 text-[10px] sm:text-[11px] border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 truncate">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 truncate">
             <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
-            <span>Privacidad por diseño · Guardado 100% local en tu dispositivo</span>
+            <span>Tu progreso se guarda solo en este dispositivo</span>
           </span>
           <span className="hidden sm:inline text-slate-500 font-semibold shrink-0">
-            Plataforma Educativa por la Igualdad · Morelia, Michoacán
+            Plataforma Educativa · Morelia, Michoacán
           </span>
         </div>
       </div>
 
-      {/* Barra persistente inteligente: se oculta al bajar y reaparece al subir */}
+      {/* Barra persistente inteligente */}
       <header
         onFocusCapture={() => setIsHeaderVisible(true)}
-        className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-sm transition-transform duration-200 ease-out ${
+        className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs transition-transform duration-200 ease-out ${
           isHeaderVisible ? "translate-y-0" : "-translate-y-full pointer-events-none"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-1 xs:px-2 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-0.5 xs:gap-1 sm:gap-3">
-          {/* Izquierda: Logo + Inicio + Selector de edad en pantallas medianas/grandes */}
-          <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2.5 min-w-0 shrink-0">
+        <div className="max-w-7xl mx-auto px-2 xs:px-3 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2">
+          {/* Izquierda: Logo (clic para volver al inicio cuando aplica) + Selector de edad */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink-0">
             {onGoHome ? (
               <button
                 type="button"
@@ -138,60 +137,31 @@ export default function TopBar({
                   playClick();
                   onGoHome();
                 }}
-                className="rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 transition-opacity hover:opacity-90 shrink-0"
-                aria-label="ODS 5 Morelia — Volver al inicio"
+                className="rounded-xl px-1.5 py-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500 transition-colors inline-flex items-center gap-1.5 shrink-0"
+                aria-label="Equidad Morelia — Volver al mapa de inicio"
+                title="Volver al inicio"
               >
-                <BrandLogo size={28} showText={false} className="sm:hidden" />
-                <BrandLogo size={34} showText={false} className="hidden sm:inline-flex md:hidden" />
-                <BrandLogo size={38} showText={true} compact={true} className="hidden md:inline-flex" />
+                <BrandLogo size={30} showText={false} className="sm:hidden" />
+                <BrandLogo size={36} showText={true} compact={true} className="hidden sm:inline-flex" />
               </button>
             ) : showHomeButton ? (
               <Link
                 href="/"
                 prefetch={false}
                 onClick={() => playClick()}
-                className="rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 transition-opacity hover:opacity-90 shrink-0"
-                aria-label="ODS 5 Morelia — Volver al inicio"
+                className="rounded-xl px-1.5 py-1 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500 transition-colors inline-flex items-center gap-1.5 shrink-0"
+                aria-label="Equidad Morelia — Volver al inicio"
+                title="Volver al inicio"
               >
-                <BrandLogo size={28} showText={false} className="sm:hidden" />
-                <BrandLogo size={34} showText={false} className="hidden sm:inline-flex md:hidden" />
-                <BrandLogo size={38} showText={true} compact={true} className="hidden md:inline-flex" />
+                <BrandLogo size={30} showText={false} className="sm:hidden" />
+                <BrandLogo size={36} showText={true} compact={true} className="hidden sm:inline-flex" />
               </Link>
             ) : (
               <>
-                <BrandLogo size={30} showText={false} className="sm:hidden" />
-                <BrandLogo size={40} showText={true} className="hidden sm:inline-flex" />
+                <BrandLogo size={32} showText={false} className="sm:hidden" />
+                <BrandLogo size={38} showText={true} className="hidden sm:inline-flex" />
               </>
             )}
-
-            {(onGoHome || showHomeButton) &&
-              (onGoHome ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playClick();
-                    onGoHome();
-                  }}
-                  className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center justify-center gap-1.5 border border-slate-300 transition-colors shrink-0"
-                  aria-label="Volver al mapa de aventura (Inicio)"
-                  title="Volver al mapa"
-                >
-                  <Home className="w-4 h-4 text-indigo-700" aria-hidden="true" />
-                  <span className="hidden sm:inline">Inicio</span>
-                </button>
-              ) : (
-                <Link
-                  href="/"
-                  prefetch={false}
-                  onClick={() => playClick()}
-                  className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs inline-flex items-center justify-center gap-1.5 border border-slate-300 transition-colors shrink-0"
-                  aria-label="Volver al mapa de aventura (Inicio)"
-                  title="Volver al mapa"
-                >
-                  <Home className="w-4 h-4 text-indigo-700" aria-hidden="true" />
-                  <span className="hidden sm:inline">Inicio</span>
-                </Link>
-              ))}
 
             {onOpenAgeSelector && (
               <button
@@ -200,50 +170,49 @@ export default function TopBar({
                   playClick();
                   onOpenAgeSelector();
                 }}
-                className="hidden md:inline-flex min-h-[44px] px-3 py-2 rounded-2xl bg-slate-100 hover:bg-indigo-50 text-slate-900 hover:text-indigo-950 font-black text-xs items-center gap-1.5 border border-slate-300 hover:border-indigo-300 transition-colors shrink-0"
+                className="hidden md:inline-flex min-h-[40px] px-3 py-1.5 rounded-2xl bg-slate-50 hover:bg-indigo-50 text-slate-800 hover:text-indigo-950 font-bold text-xs items-center gap-1.5 border border-slate-200 hover:border-indigo-200 transition-colors shrink-0"
                 title="Cambiar grupo de edad"
                 aria-label="Cambiar rango de edad"
               >
-                <Users className="w-3.5 h-3.5 text-indigo-700" aria-hidden="true" />
+                <Users className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                 <span>{ageBadge ? `${ageBadge.emoji} ${ageBadge.label}` : "Elegir edad"}</span>
-                <span className="text-[10px] text-slate-600 font-semibold underline">(Cambiar)</span>
               </button>
             )}
           </div>
 
-          {/* Derecha: Logros, Panel Docente, Accesibilidad, Sonido y Necesito Ayuda en una sola fila sin desbordes */}
-          <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 justify-end shrink-0">
-            {/* Álbum de logros adaptado a su nivel */}
+          {/* Derecha: Logros, Docentes, Accesibilidad y Audio, Ayuda */}
+          <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2 justify-end shrink-0">
+            {/* Álbum de logros */}
             <button
               type="button"
               onClick={() => {
                 playClick();
                 setIsAlbumOpen(true);
               }}
-              className="min-h-[38px] sm:min-h-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-[10.5px] xs:text-[11px] sm:text-xs inline-flex items-center gap-0.5 xs:gap-1 border-2 border-amber-300 transition-colors shrink-0"
+              className="min-h-[40px] sm:min-h-[42px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl bg-amber-50/90 hover:bg-amber-100 text-amber-950 font-black text-xs inline-flex items-center gap-1 border border-amber-200 transition-colors shrink-0"
               aria-label={`Abrir álbum de logros (${groupSummary.totalStars}/${groupSummary.maxStars} estrellas)`}
-              title="Álbum de Logros y guardado local"
+              title="Álbum de Logros"
             >
-              <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-700 shrink-0" aria-hidden="true" />
+              <Trophy className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
               <span>
                 {groupSummary.totalStars}/{groupSummary.maxStars}
               </span>
-              <span className="hidden md:inline">⭐ Logros</span>
+              <span className="hidden md:inline">Logros</span>
             </button>
 
             <Link
               href="/docentes"
               prefetch={false}
               onClick={() => playClick()}
-              className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-indigo-200 transition-colors shrink-0"
-              title="Guía pedagógica para docentes (solo lectura)"
-              aria-label="Panel Docente"
+              className="min-h-[40px] sm:min-h-[42px] min-w-[40px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 border border-slate-200 transition-colors shrink-0"
+              title="Guía para docentes y familias"
+              aria-label="Guía para docentes y familias"
             >
-              <GraduationCap className="w-4 h-4 text-indigo-700 shrink-0" aria-hidden="true" />
-              <span className="hidden lg:inline">Panel Docente</span>
+              <GraduationCap className="w-4 h-4 text-indigo-600 shrink-0" aria-hidden="true" />
+              <span className="hidden lg:inline">Docentes</span>
             </Link>
 
-            {/* Accesibilidad */}
+            {/* Accesibilidad y Audio (único menú para voz, sonidos y ajustes visuales) */}
             <div className="relative" ref={a11yMenuRef}>
               <button
                 type="button"
@@ -253,13 +222,13 @@ export default function TopBar({
                 }}
                 aria-expanded={isA11yOpen}
                 aria-haspopup="true"
-                className={`min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
+                className={`min-h-[40px] sm:min-h-[42px] min-w-[40px] px-2 sm:px-3 py-1.5 rounded-xl sm:rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
                   largeText || highContrast || reducedMotion || voiceNarration
-                    ? "bg-indigo-600 text-white border-indigo-700"
-                    : "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
+                    ? "bg-indigo-600 text-white border-indigo-600"
+                    : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
-                aria-label="Opciones de accesibilidad"
-                title="Accesibilidad WCAG 2.1"
+                aria-label="Opciones de accesibilidad y audio"
+                title="Accesibilidad y audio"
               >
                 <Accessibility className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="hidden lg:inline">Accesibilidad</span>
@@ -268,17 +237,17 @@ export default function TopBar({
               {isA11yOpen && (
                 <div
                   role="menu"
-                  aria-label="Controles de accesibilidad"
-                  className="fixed inset-x-3 top-20 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-64 bg-white rounded-2xl shadow-2xl border-2 border-slate-200 p-3 space-y-2 z-50 animate-scaleUp"
+                  aria-label="Opciones de accesibilidad y audio"
+                  className="fixed inset-x-3 top-20 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 space-y-2 z-50 animate-scaleUp"
                 >
                   <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 px-1">
-                    Accesibilidad universal
+                    Accesibilidad y audio
                   </p>
                   <button
                     type="button"
                     role="menuitemcheckbox"
                     aria-checked={voiceNarration}
-                    aria-label="Narración por voz: lee pantallas, opciones, respuestas y controles de teclado"
+                    aria-label="Narración por voz: lee en español pantallas, opciones, respuestas y teclado"
                     onClick={() => {
                       playClick();
                       toggleVoiceNarration();
@@ -294,6 +263,26 @@ export default function TopBar({
                     </span>
                     <span className={`text-[11px] px-2 py-0.5 rounded-full font-black ${voiceNarration ? "bg-white/20 text-white" : "bg-slate-200/80 text-slate-600"}`}>
                       {voiceNarration ? "Activo" : "Inactivo"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={!isMuted}
+                    aria-label="Efectos de sonido del juego"
+                    onClick={toggleMute}
+                    className={`w-full min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between border transition-colors ${
+                      !isMuted
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                        : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Music2 className="w-4 h-4" /> Efectos de sonido
+                    </span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full font-black ${!isMuted ? "bg-emerald-600 text-white" : "bg-slate-200/80 text-slate-600"}`}>
+                      {!isMuted ? "Activo" : "Silencio"}
                     </span>
                   </button>
 
@@ -366,22 +355,6 @@ export default function TopBar({
               )}
             </div>
 
-            {/* Sonido */}
-            <button
-              type="button"
-              onClick={toggleMute}
-              className="min-h-[38px] sm:min-h-[44px] min-w-[34px] sm:min-w-[44px] px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
-              aria-label={isMuted ? "Activar sonido" : "Silenciar sonido"}
-              title={isMuted ? "Activar sonido" : "Silenciar sonido"}
-            >
-              {isMuted ? (
-                <VolumeX className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
-              )}
-              <span className="hidden lg:inline">{isMuted ? "Silencio" : "Sonido"}</span>
-            </button>
-
             {/* Botón permanente NECESITO AYUDA */}
             <button
               type="button"
@@ -389,10 +362,10 @@ export default function TopBar({
                 playClick();
                 setIsHelpOpen(true);
               }}
-              className="min-h-[38px] sm:min-h-[44px] px-1.5 xs:px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] xs:text-[11px] sm:text-xs font-black shadow-sm border-b-2 border-rose-800/80 active:border-b-0 active:translate-y-0.5 inline-flex items-center gap-1 sm:gap-1.5 transition-all shrink-0"
+              className="min-h-[40px] sm:min-h-[42px] px-2.5 sm:px-3.5 py-1.5 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs border-b-2 border-rose-800/80 active:border-b-0 active:translate-y-0.5 inline-flex items-center gap-1.5 transition-all shrink-0"
               aria-label="Necesito ayuda: abrir directorio de apoyo en Morelia y México"
             >
-              <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+              <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span className="sm:hidden">Ayuda</span>
               <span className="hidden sm:inline">Necesito ayuda</span>
             </button>

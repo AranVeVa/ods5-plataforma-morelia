@@ -17,6 +17,7 @@ import {
 } from "@/content/game2-balanza";
 import { useSound } from "@/hooks/useSound";
 import { useAccessibility } from "@/context/AppProviders";
+import { evaluateBalanzaOutcome } from "@/utils/scoring";
 
 interface GameProps {
   onHome?: () => void;
@@ -124,24 +125,20 @@ function BalanzaGameplay({
       evalResult.choreDiff +
       evalResult.restDiff +
       (includeResponsibilities ? evalResult.responsibilityDiff + evalResult.totalLoadDiff : 0);
-    const penalty = Math.round(diffPenalty * 20);
-    const eventBonus = triggeredEvents.length * 100;
-    const score = Math.max(100, 300 + eventBonus - penalty);
-    const maxScore = 300 + (difficulty === "reto" ? 200 : 100);
-    const stars: 0 | 1 | 2 | 3 =
-      evalResult.isBalanced && (difficulty !== "reto" || triggeredEvents.length >= 1)
-        ? 3
-        : evalResult.isBalanced
-        ? 2
-        : 1;
+    const outcome = evaluateBalanzaOutcome(
+      difficulty,
+      evalResult.isBalanced,
+      diffPenalty,
+      triggeredEvents.length
+    );
 
     const responsibilityMsg = includeResponsibilities
       ? ` y responsabilidades de estudio/empleo (${evalResult.leftResponsibilityHours}h vs ${evalResult.rightResponsibilityHours}h)`
       : "";
     onComplete(
-      stars,
-      score,
-      maxScore,
+      outcome.stars,
+      outcome.score,
+      outcome.maxScore,
       `Lograste equilibrar el hogar (${evalResult.leftChoreHours}h vs ${evalResult.rightChoreHours}h)${responsibilityMsg} y el descanso (${evalResult.leftFreeHours}h vs ${evalResult.rightFreeHours}h) en ${profile.title}.`
     );
   };
